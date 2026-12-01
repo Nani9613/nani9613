@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1142945HW06</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a4fa8;--pencil:#444}
+*{box-sizing:border-box}
+body{cursor:none;touch-action:none}
+#doodle{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px 16px;overflow-x:hidden;
+ font-family:'Ma Shan Zheng','DFKai-SB','BiauKai',cursive;color:var(--pencil);
+ background:
+  radial-gradient(ellipse at 50% 25%,rgba(255,236,190,.38),transparent 62%),
+  radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.6) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.085' numOctaves='5' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.30 0 0 0 0 0.17 0 0 0 0 0.08 2.6 0 0 0 -0.65'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%23a97a4a'/%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+ background-attachment:fixed}
+.paper{width:min(440px,100%);padding:22px 22px 16px 58px;position:relative;z-index:2;transform:rotate(-1.2deg);border-radius:2px;
+ background:
+  radial-gradient(circle at 20px 14%,#2a1a0d 0 6px,#6b4a2b 7px,transparent 8px),
+  radial-gradient(circle at 20px 50%,#2a1a0d 0 6px,#6b4a2b 7px,transparent 8px),
+  radial-gradient(circle at 20px 86%,#2a1a0d 0 6px,#6b4a2b 7px,transparent 8px),
+  linear-gradient(90deg,transparent 46px,rgba(214,58,58,.6) 46px 48px,transparent 48px),
+  repeating-linear-gradient(transparent 0 27px,rgba(70,120,190,.38) 27px 28px),
+  linear-gradient(135deg,rgba(255,255,255,.55),rgba(0,0,0,.07)),#f7f3e6;
+ box-shadow:0 1px 1px rgba(0,0,0,.3),0 6px 10px rgba(0,0,0,.25),0 18px 34px rgba(0,0,0,.45)}
+.paper::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,transparent 49.5%,rgba(0,0,0,.09) 50%,rgba(255,255,255,.35) 50.6%,transparent 51.5%),linear-gradient(0deg,transparent 49.5%,rgba(0,0,0,.08) 50%,rgba(255,255,255,.3) 50.6%,transparent 51.5%)}
+.paper::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.7;mix-blend-mode:multiply;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrinkle{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:3;
+ background:linear-gradient(115deg,transparent 38%,rgba(0,0,0,.28) 40%,rgba(255,255,255,.4) 42%,transparent 45%),
+ linear-gradient(35deg,transparent 30%,rgba(0,0,0,.25) 33%,rgba(255,255,255,.4) 35%,transparent 38%),
+ linear-gradient(75deg,transparent 60%,rgba(0,0,0,.22) 62%,rgba(255,255,255,.35) 64%,transparent 67%),
+ linear-gradient(160deg,transparent 50%,rgba(0,0,0,.25) 52%,rgba(255,255,255,.35) 54%,transparent 57%)}
+.crumple{animation:crumple 1s cubic-bezier(.5,0,.7,1) forwards}
+.crumple .wrinkle{animation:wr 1s forwards}
+@keyframes wr{to{opacity:1}}
+@keyframes crumple{
+0%{transform:rotate(-1.2deg) scale(1);clip-path:polygon(0 0,50% 0,100% 0,100% 50%,100% 100%,50% 100%,0 100%,0 50%)}
+50%{transform:rotate(6deg) scale(.7) skew(6deg,-4deg);clip-path:polygon(6% 4%,50% 12%,94% 2%,88% 50%,96% 94%,50% 84%,4% 98%,12% 48%);filter:brightness(.93) contrast(1.1)}
+100%{transform:rotate(40deg) scale(.2);clip-path:polygon(20% 15%,50% 25%,85% 10%,75% 50%,90% 85%,50% 75%,10% 90%,25% 48%);filter:brightness(.8) contrast(1.2)}}
+.fresh{animation:fresh .85s cubic-bezier(.2,.8,.3,1)}
+@keyframes fresh{from{transform:translate(70px,110vh) rotate(14deg)}65%{transform:translate(0,-14px) rotate(-2.5deg)}to{transform:rotate(-1.2deg)}}
+h1{margin:0 0 4px;font-size:30px;letter-spacing:2px;color:var(--ink);transform:rotate(1deg);text-shadow:0 0 1px rgba(42,79,168,.5)}
+#board{width:100%;display:block;touch-action:none;cursor:none;user-select:none;filter:url(#rough)}
+.panel{width:min(440px,100%);padding:10px 16px 12px;background:linear-gradient(160deg,#fff4a8,#f7e47a);transform:rotate(1deg);z-index:2;
+ box-shadow:0 8px 16px rgba(0,0,0,.4);border-radius:2px}
+.status{min-height:28px;font-size:20px;margin:0 0 4px;color:var(--ink)}
+.score{display:flex;justify-content:space-around;font-size:18px;margin:2px 0 8px}
+.btns{display:flex;gap:10px}
+button{font-family:inherit;font-size:18px;padding:5px 14px;border:2px solid var(--pencil);background:#fffbe0;border-radius:3px 8px 4px 9px;cursor:pointer;box-shadow:2px 3px 0 rgba(0,0,0,.25)}
+button:active{transform:translate(2px,3px);box-shadow:none}
+#desk{position:fixed;inset:0;pointer-events:none;z-index:1}
+.ball{position:fixed;width:90px;height:90px;filter:drop-shadow(4px 8px 5px rgba(0,0,0,.45))}
+#pen{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;transform-origin:0 0;filter:drop-shadow(7px 11px 5px rgba(0,0,0,.35))}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
+<filter id="ballf" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".05" numOctaves="2" seed="3" result="t1"/><feDisplacementMap in="SourceGraphic" in2="t1" scale="16" result="blob"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="5" result="t2"/><feDiffuseLighting in="t2" lighting-color="#f4efdf" surfaceScale="5" result="lit"><feDistantLight azimuth="230" elevation="48"/></feDiffuseLighting><feComposite in="lit" in2="blob" operator="in"/></filter>
+</defs></svg>
+<svg id="doodle"></svg>
+<div class="paper" id="paper">
+  <div class="wrinkle"></div>
+  <h1>1142945HW06</h1>
+  <svg id="board" viewBox="0 0 300 300"></svg>
+</div>
+<div class="panel">
+  <div class="status" id="status">拿出紙，畫好格子…</div>
+  <div class="score"><span>你 (O) <b id="sp">0</b></span><span>平手 <b id="sd">0</b></span><span>同學 (X) <b id="sc">0</b></span></div>
+  <div class="btns"><button id="again">揉掉換新紙</button><button id="mus">音樂：開</button><button id="wipe">擦桌面</button></div>
+</div>
+<div id="desk"></div>
+<div id="pen"><svg width="26" height="130" viewBox="0 0 26 130"><polygon points="13,128 5,100 21,100" fill="#e8c28a"/><polygon points="13,128 10.5,119 15.5,119" fill="#333"/><rect x="5" y="30" width="16" height="70" fill="#f2c230"/><rect x="5" y="30" width="5" height="70" fill="#d9a514"/><rect x="16" y="30" width="5" height="70" fill="#f8d95e"/><rect x="5" y="18" width="16" height="12" fill="#b9bcc2"/><rect x="5" y="21" width="16" height="2" fill="#8d9096"/><rect x="5" y="4" width="16" height="14" rx="3" fill="#e58a96"/></svg></div>
+<script>
+const NS='http://www.w3.org/2000/svg', svg=document.getElementById('board'), st=document.getElementById('status');
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board, busy, over, score={p:0,d:0,c:0};
+const rnd=(a,b)=>a+Math.random()*(b-a), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- AI: full minimax (computer = X, second player, never loses) ---------- */
+function winner(b){for(const [a,c,d] of LINES) if(b[a]&&b[a]===b[c]&&b[a]===b[d]) return b[a];return null}
+function mm(b,turn,depth){
+  const w=winner(b); if(w==='X')return 10-depth; if(w==='O')return depth-10;
+  if(b.every(Boolean))return 0;
+  let best=turn==='X'?-99:99;
+  for(let i=0;i<9;i++) if(!b[i]){
+    b[i]=turn; const s=mm(b,turn==='X'?'O':'X',depth+1); b[i]=null;
+    best=turn==='X'?Math.max(best,s):Math.min(best,s);
+  }
+  return best;
+}
+function bestMove(b){
+  let best=-99, moves=[];
+  for(let i=0;i<9;i++) if(!b[i]){
+    b[i]='X'; const s=mm(b,'O',1); b[i]=null;
+    if(s>best){best=s;moves=[i]} else if(s===best) moves.push(i);
+  }
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+
+/* ---------- Audio (all synthesized, no files needed) ---------- */
+let ac, master, musicOn=true, musicTimer, step=0;
+function initAudio(){
+  if(ac) return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=.9; master.connect(ac.destination);
+  startMusic();
+}
+function tone(f,t,d,type='sine',v=.15,dest=master){
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(v,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+.05);
+}
+const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];
+const MELODY=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,0,3,2,1,2,4,2,1,0];
+const BASS=[130.8,130.8,196,196,174.6,174.6,196,196];
+function startMusic(){
+  clearInterval(musicTimer);
+  musicTimer=setInterval(()=>{
+    if(!musicOn||!ac)return;
+    const t=ac.currentTime+.05, n=MELODY[step%MELODY.length];
+    tone(SCALE[n],t,.7,'triangle',.07);
+    if(step%3===0) tone(BASS[(step/3|0)%BASS.length],t,1.1,'sine',.06);
+    step++;
+  },360);
+}
+function scratch(dur){          // pencil/pen writing sound
+  if(!ac)return;
+  const len=Math.floor(ac.sampleRate*dur), buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){ const wob=.5+.5*Math.sin(i/ac.sampleRate*rnd(38,46)*Math.PI*2); d[i]=(Math.random()*2-1)*wob; }
+  const s=ac.createBufferSource(); s.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=.8;
+  const g=ac.createGain(); const t=ac.currentTime;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.35,t+.05); g.gain.setValueAtTime(.35,t+dur-.08); g.gain.linearRampToValueAtTime(0,t+dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+function fanfare(kind){
+  if(!ac)return; const t=ac.currentTime+.05;
+  const seq = kind==='win'?[523,659,784,1047,784,1047]:kind==='lose'?[392,349,311,262]:[440,440,392,440];
+  seq.forEach((f,i)=>tone(f,t+i*.14,.45,kind==='lose'?'sawtooth':'square',kind==='lose'?.06:.08));
+}
+function pop(){ if(ac) tone(900,ac.currentTime,.08,'sine',.12) }
+
+/* ---------- Drawing ---------- */
+function el(tag,attrs,parent=svg){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+function wobbleLine(x1,y1,x2,y2){
+  const n=8, pts=[];
+  for(let i=0;i<=n;i++){const t=i/n;pts.push([x1+(x2-x1)*t+rnd(-1.8,1.8),y1+(y2-y1)*t+rnd(-1.8,1.8)])}
+  return 'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L');
+}
+function circlePath(cx,cy,r){
+  const a0=rnd(-2.6,-1.6), n=44, pts=[];
+  for(let i=0;i<=n;i++){const a=a0+(i/n)*(Math.PI*2+.55), rr=r+rnd(-1.6,1.6)+i*.04;
+    pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.96])}
+  return 'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L');
+}
+async function stroke(d,color,w,dur,sound=true){
+  const p=el('path',{d,fill:'none',stroke:color,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.92});
+  const L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=L;
+  p.getBoundingClientRect(); if(sound)scratch(dur/1000);
+  p.style.transition=`stroke-dashoffset ${dur}ms ease-in-out`; p.style.strokeDashoffset=0;
+  await sleep(dur+30); return p;
+}
+const C=i=>[50+(i%3)*100,50+Math.floor(i/3)*100];
+async function drawGrid(){
+  const g=[[100,12,100,288],[200,12,200,288],[12,100,288,100],[12,200,288,200]];
+  for(const l of g) await stroke(wobbleLine(...l),'#555',3.2,320);
+}
+async function placeO(i){const [x,y]=C(i);await stroke(circlePath(x,y,27),'#555',4,520)}
+function humanCurve(x1,y1,x2,y2,bend){
+  const n=16, dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len; let drift=0, pts=[];
+  for(let i=0;i<=n;i++){const t=i/n; drift=(drift+rnd(-.7,.7))*.8;
+    const off=Math.sin(Math.PI*t)*bend+drift; pts.push([x1+dx*t+nx*off,y1+dy*t+ny*off])}
+  return 'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+}
+async function placeX(i){
+  const [cx,cy]=C(i), ox=cx+rnd(-5,5), oy=cy+rnd(-5,5), tilt=rnd(-.3,.3), cs=Math.cos(tilt), sn=Math.sin(tilt);
+  const R=()=>rnd(16,29), rot=(x,y)=>[ox+x*cs-y*sn, oy+x*sn+y*cs];
+  const col=['#2a4fa8','#2d56b3','#23449a','#31479c'][Math.floor(Math.random()*4)];
+  const strokes=[[[-1,-1],[1,1]],[[1,-1],[-1,1]]]; if(Math.random()<.5)strokes.reverse();
+  for(const [a,b] of strokes){
+    let p=rot(a[0]*R(),a[1]*R()), q=rot(b[0]*R(),b[1]*R());
+    if(Math.random()<.4)[p,q]=[q,p];
+    await stroke(humanCurve(p[0],p[1],q[0],q[1],rnd(-4.5,4.5)),col,rnd(3.2,4.8),rnd(200,330));
+    if(Math.random()<.15) await stroke(humanCurve(q[0],q[1],p[0],p[1],rnd(-2,2)),col,2.4,160);
+  }
+}
+async function drawWin(line){
+  const [a,,c]=line, [x1,y1]=C(a), [x2,y2]=C(c), dx=x2-x1, dy=y2-y1, k=.35;
+  await stroke(wobbleLine(x1-dx*k,y1-dy*k,x2+dx*k,y2+dy*k),'#d63a3a',6,520);
+}
+
+/* ---------- Game flow ---------- */
+const WIN_TALK=['哈！被你贏了…下課請你喝奶茶','這次算你厲害，老師來了快藏起來！'];
+const DRAW_TALK=['平手啦～再來一局！','勢均力敵！老師還沒發現，再傳一張？'];
+const CPU_TALK=['嘿嘿，我贏了！','紙條傳回來了，是我的勝利！'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+let gameId=0, crumpling=false;
+async function newGame(){
+  gameId++;
+  svg.innerHTML=''; board=Array(9).fill(null); busy=true; over=false;
+  st.textContent='拿出紙，畫好格子…'; await drawGrid();
+  busy=false; st.textContent='輪到你了，用滑鼠(或手指)在格子裡畫一個圈圈';
+}
+async function play(i){
+  board[i]='O'; pop();
+  if(await check('O'))return;
+  st.textContent='紙條傳給同學了…他正在寫'; await sleep(600);
+  const m=bestMove(board); board[m]='X'; await placeX(m); pop();
+  if(await check('X'))return;
+  st.textContent='紙條傳回來了！換你'; busy=false;
+}
+async function check(who){
+  const w=winner(board);
+  if(w){
+    over=true; await drawWin(LINES.find(l=>board[l[0]]===w&&board[l[1]]===w&&board[l[2]]===w));
+    if(w==='O'){score.p++;fanfare('win');st.textContent=pick(WIN_TALK)}
+    else{score.c++;fanfare('lose');st.textContent=pick(CPU_TALK)}
+  } else if(board.every(Boolean)){
+    over=true;score.d++;fanfare('draw');st.textContent=pick(DRAW_TALK);
+  } else return false;
+  sp.textContent=score.p; sd.textContent=score.d; sc.textContent=score.c; busy=false;
+  const id=gameId; setTimeout(()=>{if(id===gameId&&over)crumple()},3200); return true;
+}
+const sp=document.getElementById('sp'), sd=document.getElementById('sd'), sc=document.getElementById('sc');
+document.getElementById('again').onclick=()=>{initAudio();crumple()};
+document.getElementById('mus').onclick=e=>{initAudio();musicOn=!musicOn;e.target.textContent='音樂：'+(musicOn?'開':'關')};
+/* ---------- 玩家手繪圈圈 + 自動判斷格子 ---------- */
+let drawing=null;
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
+function fadeOut(path){path.style.transition='opacity .6s';path.style.opacity=0;setTimeout(()=>path.remove(),650)}
+svg.addEventListener('pointerdown',e=>{
+  initAudio(); if(busy||over||drawing)return;
+  svg.setPointerCapture(e.pointerId);
+  const pt=svgPt(e);
+  drawing={pts:[pt],last:performance.now(),path:el('path',{d:`M${pt[0]} ${pt[1]}`,fill:'none',stroke:'#555','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.92})};
+  scratch(.22);
+});
+function leaveDraw(){
+  const {path}=drawing; drawing=null; fadeOut(path);
+  st.textContent='圈要畫在棋盤格子裡；想塗鴉請從桌面起筆'; penDown=false;
+}
+svg.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const pt=svgPt(e), l=drawing.pts[drawing.pts.length-1];
+  if(pt[0]<-4||pt[0]>304||pt[1]<-4||pt[1]>304){leaveDraw();return}
+  if(Math.hypot(pt[0]-l[0],pt[1]-l[1])<1.5)return;
+  drawing.pts.push(pt);
+  drawing.path.setAttribute('d','M'+drawing.pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'));
+  const now=performance.now(); if(now-drawing.last>230){drawing.last=now;scratch(.22)}
+});
+async function endDraw(){
+  if(!drawing)return;
+  const {pts,path}=drawing; drawing=null;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const w=x1-x0,h=y1-y0,size=Math.max(w,h);
+  const f=pts[0],l=pts[pts.length-1];
+  if(size<30||Math.min(w,h)/size<.4||Math.hypot(f[0]-l[0],f[1]-l[1])>size*.6){
+    fadeOut(path); st.textContent='這不太像圈圈，再畫一個完整的圈吧'; return;
+  }
+  const cx=(x0+x1)/2, cy=(y0+y1)/2;
+  if(cx<0||cx>=300||cy<0||cy>=300){fadeOut(path);st.textContent='圈要畫在格子裡喔！';return}
+  const cell=Math.floor(cy/100)*3+Math.floor(cx/100);
+  if(board[cell]){fadeOut(path);st.textContent='這格已經有人畫了，換一格！';return}
+  busy=true; await play(cell);
+}
+svg.addEventListener('pointerup',endDraw);
+svg.addEventListener('pointercancel',endDraw);
+/* ---------- 鉛筆游標 ---------- */
+const pen=document.getElementById('pen'); let penDown=false, px=0, py=0;
+function placePen(){pen.style.transform=`translate(${px}px,${py}px) rotate(${penDown?40:30}deg) translate(-13px,-128px)`}
+window.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!penDown)return;pen.style.display='block';px=e.clientX;py=e.clientY;placePen()});
+window.addEventListener('pointerdown',e=>{pen.style.display='block';penDown=true;px=e.clientX;py=e.clientY;placePen()});
+window.addEventListener('pointerup',e=>{penDown=false;placePen();if(e.pointerType==='touch')pen.style.display='none'});
+document.addEventListener('mouseleave',()=>{if(!penDown)pen.style.display='none'});
+
+/* ---------- 揉紙團 + 換新紙 ---------- */
+const paperEl=document.getElementById('paper'), desk=document.getElementById('desk'); let balls=[];
+function crumpleSound(){
+  if(!ac)return; const dur=1, len=ac.sampleRate*dur|0, buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0); let burst=0;
+  for(let i=0;i<len;i++){ if(Math.random()<.0012)burst=1; burst*=.9985; d[i]=(Math.random()*2-1)*burst*(1-i/len); }
+  const src=ac.createBufferSource(); src.buffer=buf; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1500;
+  const g=ac.createGain(); g.gain.value=.9; src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+function makeBall(x,y){
+  const b=document.createElement('div'); b.className='ball'; b.style.left=x+'px'; b.style.top=y+'px';
+  b.innerHTML='<svg viewBox="0 0 100 100" width="90" height="90"><circle cx="50" cy="50" r="38" filter="url(#ballf)"/></svg>';
+  desk.appendChild(b); return b;
+}
+async function crumple(){
+  if(crumpling)return; crumpling=true; busy=true; over=true; gameId++;
+  if(drawing){drawing.path.remove();drawing=null;penDown=false}
+  st.textContent='嘩啦～揉成一團'; crumpleSound();
+  paperEl.classList.add('crumple'); await sleep(1000);
+  const r=paperEl.getBoundingClientRect(), cx=r.left+r.width/2-45, cy=r.top+r.height/2-45;
+  paperEl.style.visibility='hidden'; paperEl.classList.remove('crumple');
+  svg.innerHTML=''; board=Array(9).fill(null);
+  const ball=makeBall(cx,cy), tx=rnd(10,Math.max(60,innerWidth*.12)), ty=innerHeight-rnd(100,150), dx=tx-cx, dy=ty-cy;
+  const a=ball.animate([
+    {transform:'translate(0,0) rotate(0) scale(.9)'},
+    {transform:`translate(${dx*.55}px,${dy*.35-130}px) rotate(260deg) scale(.8)`,offset:.5},
+    {transform:`translate(${dx}px,${dy}px) rotate(560deg) scale(.7)`}],
+    {duration:850,easing:'cubic-bezier(.35,.6,.5,1)',fill:'forwards'});
+  await a.finished; if(ac)tone(90,ac.currentTime,.25,'sine',.3); 
+  balls.push(ball); if(balls.length>7)balls.shift().remove();
+  await sleep(250);
+  paperEl.style.visibility=''; paperEl.classList.add('fresh'); if(ac)scratch(.35);
+  await sleep(880); paperEl.classList.remove('fresh');
+  crumpling=false; await newGame();
+}
+/* ---------- 桌面塗鴉(不影響棋局,永久保留) ---------- */
+const dsvg=document.getElementById('doodle'); let dd=null, saved=[];
+try{saved=JSON.parse(localStorage.getItem('hw06_doodle')||'[]')}catch(e){saved=[]}
+const mkDoodle=d=>el('path',{d,fill:'none',stroke:'#f4efe0','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.85},dsvg);
+saved.forEach(mkDoodle);
+const saveDoodle=()=>{try{localStorage.setItem('hw06_doodle',JSON.stringify(saved.slice(-400)))}catch(e){}};
+window.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.paper,.panel')||dd)return; initAudio();
+  const pt=[e.clientX,e.clientY]; dd={pts:[pt],last:performance.now(),path:mkDoodle(`M${pt[0]} ${pt[1]}`)}; scratch(.22);
+});
+window.addEventListener('pointermove',e=>{
+  if(!dd)return; const l=dd.pts[dd.pts.length-1];
+  if(Math.hypot(e.clientX-l[0],e.clientY-l[1])<2)return;
+  dd.pts.push([e.clientX,e.clientY]);
+  dd.path.setAttribute('d','M'+dd.pts.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join(' L'));
+  const now=performance.now(); if(now-dd.last>230){dd.last=now;scratch(.22)}
+});
+function endDoodle(){
+  if(!dd)return; if(dd.pts.length<2){const p=dd.pts[0];dd.path.setAttribute('d',`M${p[0]} ${p[1]} L${p[0]+.1} ${p[1]+.1}`)}
+  saved.push(dd.path.getAttribute('d')); saveDoodle(); dd=null;
+}
+window.addEventListener('pointerup',endDoodle); window.addEventListener('pointercancel',endDoodle);
+document.getElementById('wipe').onclick=()=>{initAudio();dsvg.innerHTML='';saved=[];saveDoodle();crumpleSound()};
+paperEl.classList.add('fresh'); setTimeout(()=>paperEl.classList.remove('fresh'),900);
+newGame();
+</script>
+</body>
+</html>
