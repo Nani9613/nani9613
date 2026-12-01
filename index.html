@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1142945HW06</title>
+<style>
+  :root { --paper:#eef1ec; --ink:#1f2a30; --line:#9aa8a3; --x:#1f2a30; --o:#c2452d; --win:#2f6f5e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#182024; --ink:#e6ebe7; --line:#4b5c5f; --x:#e6ebe7; --o:#ef7a62; --win:#6fcfb0; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink);
+    font-family: "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px;
+  }
+  h1 { margin: 0; font-size: 1.5rem; letter-spacing: .08em; }
+  #score { display: flex; gap: 18px; font-size: .9rem; }
+  #score b { font-size: 1.1rem; }
+  #status { min-height: 1.4em; }
+  #quiver { display: flex; gap: 3px; height: 34px; align-items: center; color: var(--x); }
+  #quiver svg { width: 11px; height: 34px; transition: opacity .3s; }
+  #quiver svg.used { opacity: .15; }
+  #hint { margin: 0; font-size: .8rem; opacity: .7; }
+
+  #stage { width: min(92vw, 400px); touch-action: none; user-select: none; cursor: crosshair; display: block; }
+  #stage:focus-visible { outline: 3px solid var(--win); outline-offset: 4px; }
+  .grid path { stroke: var(--line); stroke-width: 3; stroke-linecap: round; fill: none; }
+
+  .stroke { fill: none; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .35s ease-out forwards; }
+  .stroke.x { stroke: var(--x); } .stroke.o { stroke: var(--o); } .stroke.second { animation-delay: .25s; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .win .m { animation: pulse .6s ease-in-out 2; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { 50% { transform: scale(1.15); } }
+  .winline { stroke: var(--win); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .5s ease-out forwards; }
+
+  /* 弓與箭 */
+  .bowbody { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+  .string { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .head { fill: currentColor; } .shaft { stroke: currentColor; stroke-width: 2.5; }
+  .fletch { fill: none; stroke: var(--o); stroke-width: 2; stroke-linecap: round; }
+  #nocked { color: var(--x); }
+  #flightInner { transform-origin: 0 0; }
+  #flightInner.stuck { animation: thunk .35s ease-out; }
+  @keyframes thunk { 0% { transform: rotate(7deg); } 30% { transform: rotate(-5deg); } 60% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+
+  /* 準星與蓄力條 */
+  #ring { fill: none; stroke: var(--ink); stroke-width: 2; }
+  #aim line { stroke: var(--ink); stroke-width: 2; }
+  #aim.full #ring, #aim.full line { stroke: var(--win); }
+  #barBg { fill: var(--line); opacity: .35; } #barFill { fill: var(--ink); } #barFill.full { fill: var(--win); }
+
+  button.restart { font: inherit; padding: 8px 22px; border: 0; border-radius: 6px; cursor: pointer; background: var(--ink); color: var(--paper); }
+  button.restart:focus-visible { outline: 3px solid var(--win); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .stroke, .winline { animation-duration: .01s; animation-delay: 0s; } .win .m, #flightInner.stuck { animation: none; } }
+</style>
+</head>
+<body>
+  <h1>1142945HW06</h1>
+  <div id="score">
+    <span>你 (X) <b id="sx">0</b></span><span>平手 <b id="sd">0</b></span>
+    <span>電腦 (O) <b id="so">0</b></span><span>脫靶 <b id="sm">0</b></span>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="quiver" aria-label="剩餘箭矢"></div>
+
+  <svg id="stage" viewBox="0 0 400 560" tabindex="0" aria-label="井字棋射箭場">
+    <defs>
+      <g id="arrowShape">
+        <path class="head" d="M0 0 L-4 9 L4 9Z"/>
+        <line class="shaft" x1="0" y1="8" x2="0" y2="46"/>
+        <path class="fletch" d="M0 46L-6 36M0 46L6 36M0 38L-6 28M0 38L6 28"/>
+      </g>
+    </defs>
+    <g class="grid"><path d="M140 20V380M260 20V380M20 140H380M20 260H380"/></g>
+    <g id="marks"></g>
+    <g id="fx"></g>
+
+    <g transform="translate(200 505)">
+      <g id="bowRot">
+        <path class="bowbody" d="M-38 8 Q0 -52 38 8"/>
+        <polyline id="string" class="string" points="-38,8 0,8 38,8"/>
+        <use id="nocked" href="#arrowShape" transform="translate(0 -38)"/>
+      </g>
+    </g>
+
+    <rect id="barBg" x="110" y="545" width="180" height="8" rx="4"/>
+    <rect id="barFill" x="110" y="545" width="0" height="8" rx="4"/>
+
+    <g id="aim">
+      <circle id="ring" r="40"/>
+      <line x1="-6" y1="0" x2="6" y2="0"/><line x1="0" y1="-6" x2="0" y2="6"/>
+    </g>
+    <g id="flight" visibility="hidden"><g id="flightInner"><use href="#arrowShape"/></g></g>
+  </svg>
+
+  <p id="hint">移動滑鼠瞄準・按住蓄力・放開射擊（鍵盤：方向鍵移動、空白鍵蓄力）</p>
+  <button class="restart" id="restart">重新開始</button>
+
+<script>
+/* ========== 1. 設定與狀態 ========== */
+const HUMAN = "X", AI = "O";
+const MISS_LOSES_TURN = false;          // true：脫靶就失去這一回合，由電腦接著下
+const MAX_ARROWS = 8;                   // 玩家每局的箭矢數量（贏棋最多需要 5 支）
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const CELL = 120, ORG = 20, BOW = { x: 200, y: 505 }, CHARGE_MS = 1000;
+const NS = "http://www.w3.org/2000/svg";
+let board, over, busy, charging, power, chargeStart, arrows, misses = 0;
+let aim = { x: 200, y: 200 }, score = { X: 0, D: 0, O: 0 };
+const $ = id => document.getElementById(id);
+const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const center = i => ({ x: ORG + (i % 3) * CELL + CELL / 2, y: ORG + Math.floor(i / 3) * CELL + CELL / 2 });
+
+/* ========== 2. 規則與 Minimax（電腦不敗） ========== */
+function winnerOf(b) {
+  for (const [a, c, d] of LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return { who: b[a], line: [a, c, d] };
+  return b.includes(null) ? null : { who: "D", line: [] };
+}
+function minimax(b, isAI, depth) {
+  const r = winnerOf(b);
+  if (r) return r.who === AI ? 10 - depth : r.who === HUMAN ? depth - 10 : 0;
+  let best = isAI ? -Infinity : Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    b[i] = isAI ? AI : HUMAN;
+    const s = minimax(b, !isAI, depth + 1);
+    b[i] = null;
+    best = isAI ? Math.max(best, s) : Math.min(best, s);
+  }
+  return best;
+}
+function bestMove(b) {
+  let move = -1, best = -Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    b[i] = AI;
+    const s = minimax(b, false, 1);
+    b[i] = null;
+    if (s > best) { best = s; move = i; }
+  }
+  return move;
+}
+
+/* ========== 3. 畫面 ========== */
+function render() {
+  const show = !over && !busy;
+  const a = Math.atan2(aim.x - BOW.x, BOW.y - aim.y) * 180 / Math.PI;
+  const pull = power * 28;
+  $("bowRot").setAttribute("transform", `rotate(${a})`);
+  $("string").setAttribute("points", `-38,8 0,${8 + pull} 38,8`);
+  $("nocked").setAttribute("transform", `translate(0 ${-38 + pull})`);
+  $("nocked").style.display = show ? "" : "none";
+  $("aim").style.display = show ? "" : "none";
+  $("aim").setAttribute("transform", `translate(${aim.x} ${aim.y})`);
+  $("ring").setAttribute("r", 10 + (1 - power) * 30);     // 蓄力越久，準星越小（越準）
+  $("aim").classList.toggle("full", power >= 1);
+  $("barFill").setAttribute("width", 180 * power);
+  $("barFill").classList.toggle("full", power >= 1);
+}
+
+function addMark(i, p) {
+  board[i] = p;
+  const c = center(i);
+  const g = mk("g", { transform: `translate(${c.x - 50} ${c.y - 50})`, "data-i": i });
+  g.innerHTML = `<g class="m">` + (p === "X"
+    ? `<path class="stroke x" pathLength="1" d="M22 22L78 78"/><path class="stroke x second" pathLength="1" d="M78 22L22 78"/>`
+    : `<circle class="stroke o" pathLength="1" cx="50" cy="50" r="30" transform="rotate(-90 50 50)"/>`) + `</g>`;
+  $("marks").appendChild(g);
+}
+
+/* ========== 4. 箭的飛行動畫 ========== */
+function fly({ from, to, dur, arc, color, onLand }) {
+  const f = $("flight"), inner = $("flightInner");
+  f.style.color = color; f.setAttribute("visibility", "visible"); inner.classList.remove("stuck");
+  const t0 = performance.now();
+  (function step(now) {
+    const t = clamp((now - t0) / dur, 0, 1);
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t - 4 * arc * t * (1 - t);        // 拋物線
+    const dx = to.x - from.x, dy = (to.y - from.y) - 4 * arc * (1 - 2 * t);
+    const ang = Math.atan2(dx, -dy) * 180 / Math.PI;                        // 箭頭朝向飛行方向
+    f.setAttribute("transform", `translate(${x} ${y}) rotate(${ang}) scale(${1.25 - 0.65 * t})`);
+    if (t < 1) requestAnimationFrame(step);
+    else { inner.classList.add("stuck"); onLand(); }
+  })(t0);
+}
+const hideArrow = () => $("flight").setAttribute("visibility", "hidden");
+
+/* ========== 5. 玩家射擊（瞄準、蓄力） ========== */
+function startCharge() { if (charging) return; charging = true; chargeStart = performance.now(); }
+function fire() {
+  if (!charging) return;
+  charging = false; busy = true;
+  arrows--; renderQuiver();
+  const p = power, s = 1 - p;                                  // s：偏差程度
+  power = 0;
+  const a = Math.atan2(aim.x - BOW.x, BOW.y - aim.y), d = 38 - 28 * p;
+  const from = { x: BOW.x + Math.sin(a) * d, y: BOW.y - Math.cos(a) * d };
+  const to = {
+    x: aim.x + (Math.random() - .5) * 2 * s * 50,               // 左右抖動
+    y: aim.y + s * s * 130 + (Math.random() - .5) * s * 30      // 蓄力不足會下墜
+  };
+  render();
+  $("status").textContent = "";
+  fly({ from, to, dur: 950 - 500 * p, arc: 40 + 70 * s, color: "var(--x)", onLand: () => setTimeout(() => land(to), 450) });
+}
+function land(to) {
+  hideArrow();
+  const col = Math.floor((to.x - ORG) / CELL), row = Math.floor((to.y - ORG) / CELL);
+  const i = col >= 0 && col < 3 && row >= 0 && row < 3 ? row * 3 + col : -1;
+  if (i >= 0 && !board[i]) { addMark(i, HUMAN); if (!check()) aiTurn(); return; }
+  misses++; $("sm").textContent = misses;
+  const msg = i < 0 ? "射出棋盤了！" : "那格已經有棋子了！";
+  if (MISS_LOSES_TURN) aiTurn(); else ready(msg + " ");
+}
+
+/* ========== 6. 電腦射擊與流程 ========== */
+function aiTurn() {
+  busy = true; render();
+  $("status").textContent = "電腦瞄準中…";
+  setTimeout(() => {
+    const m = bestMove(board);
+    fly({ from: { x: 200, y: -40 }, to: center(m), dur: 650, arc: 0, color: "var(--o)",
+      onLand: () => setTimeout(() => { hideArrow(); addMark(m, AI); if (!check()) ready(); }, 300) });
+  }, 500);
+}
+function ready(msg = "") {
+  if (arrows <= 0) return forfeit();
+  busy = false; power = 0; render();
+  $("status").textContent = msg + `輪到你 (X)：剩 ${arrows} 支箭，按住蓄力、放開射擊`;
+}
+function renderQuiver() {
+  const q = $("quiver"); q.innerHTML = "";
+  for (let i = 0; i < MAX_ARROWS; i++) {
+    const s = mk("svg", { viewBox: "-8 -2 16 50", class: i < arrows ? "" : "used" });
+    s.innerHTML = '<use href="#arrowShape"/>';
+    q.appendChild(s);
+  }
+}
+function check() { const r = winnerOf(board); if (!r) return false; end(r); return true; }
+function forfeit() { end({ who: AI, line: [] }); $("status").textContent = "箭矢用完了，電腦獲勝"; }
+function end(r) {
+  over = true; busy = false; score[r.who]++;
+  $("sx").textContent = score.X; $("sd").textContent = score.D; $("so").textContent = score.O;
+  $("status").textContent = r.who === "D" ? "平手！" : r.who === AI ? "電腦獲勝" : "你贏了！";
+  if (r.line.length) {
+    const p = i => center(i), a = p(r.line[0]), b = p(r.line[2]);
+    $("fx").appendChild(mk("line", { class: "winline", pathLength: 1, x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+    r.line.forEach(i => $("marks").querySelector(`[data-i="${i}"]`).classList.add("win"));
+  }
+  render();
+}
+function newGame() {
+  board = Array(9).fill(null); over = false; busy = false; charging = false; power = 0;
+  arrows = MAX_ARROWS; renderQuiver();
+  aim = { x: 200, y: 200 };
+  $("marks").innerHTML = ""; $("fx").innerHTML = ""; hideArrow();
+  ready();
+}
+
+/* ========== 7. 輸入（滑鼠／觸控／鍵盤） ========== */
+const stage = $("stage"), canAim = () => !over && !busy;
+function toSvg(e) {
+  const pt = stage.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(stage.getScreenCTM().inverse());
+  return { x: clamp(p.x, 0, 400), y: clamp(p.y - (e.pointerType === "touch" ? 45 : 0), 0, 560) };  // 觸控時準星在手指上方
+}
+stage.addEventListener("pointermove", e => { if (canAim()) { aim = toSvg(e); render(); } });
+stage.addEventListener("pointerdown", e => { if (!canAim()) return; stage.setPointerCapture(e.pointerId); aim = toSvg(e); startCharge(); });
+stage.addEventListener("pointerup", fire);
+stage.addEventListener("pointercancel", () => { charging = false; power = 0; render(); });
+stage.addEventListener("keydown", e => {
+  if (!canAim()) return;
+  const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+  if (d) { e.preventDefault(); aim = { x: clamp(aim.x + d[0], 0, 400), y: clamp(aim.y + d[1], 0, 560) }; render(); }
+  else if (e.key === " " && !e.repeat) { e.preventDefault(); startCharge(); }
+});
+stage.addEventListener("keyup", e => { if (e.key === " ") fire(); });
+$("restart").addEventListener("click", newGame);
+
+(function loop(now) {
+  if (charging) { power = clamp((now - chargeStart) / CHARGE_MS, 0, 1); render(); }
+  requestAnimationFrame(loop);
+})(performance.now());
+
+newGame();
+</script>
+</body>
+</html>
