@@ -62,7 +62,7 @@ button{font-family:inherit;font-size:19px;padding:4px 10px;border:0;background:n
 .tape{position:absolute;width:96px;height:28px;z-index:4;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(238,232,206,.72) 50%,rgba(255,255,255,.5));box-shadow:0 1px 3px rgba(0,0,0,.28);clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 25%,100% 50%,96% 75%,100% 100%,0 100%,3% 60%)}
 .panel::after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.16) 50%,rgba(255,255,255,.5))}
 #desk{position:fixed;inset:0;pointer-events:none;z-index:1}
-.ball{position:fixed;width:90px;height:90px;filter:drop-shadow(4px 8px 5px rgba(0,0,0,.45))}
+.ball{position:fixed;width:140px;height:140px;filter:drop-shadow(4px 8px 5px rgba(0,0,0,.45))}
 #pen{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;transform-origin:0 0;filter:drop-shadow(7px 11px 5px rgba(0,0,0,.35))}
 </style>
 </head>
@@ -322,7 +322,7 @@ function crumpleSound(){
 }
 function makeBall(x,y){
   const b=document.createElement('div'); b.className='ball'; b.style.left=x+'px'; b.style.top=y+'px';
-  b.innerHTML='<svg viewBox="0 0 100 100" width="90" height="90"><circle cx="50" cy="50" r="38" filter="url(#ballf)"/></svg>';
+  b.innerHTML='<svg viewBox="0 0 100 100" width="140" height="140"><circle cx="50" cy="50" r="38" filter="url(#ballf)"/></svg>';
   desk.appendChild(b); return b;
 }
 async function crumple(){
@@ -331,14 +331,14 @@ async function crumple(){
   if(dd&&dd.name==='paper'){if(dd.path)dd.path.remove();dd=null}
   st.textContent='嘩啦～揉成一團'; crumpleSound();
   paperEl.classList.add('crumple'); await sleep(1000);
-  const r=paperEl.getBoundingClientRect(), cx=r.left+r.width/2-45, cy=r.top+r.height/2-45;
+  const r=paperEl.getBoundingClientRect(), cx=r.left+r.width/2-70, cy=r.top+r.height/2-70;
   paperEl.style.visibility='hidden'; paperEl.classList.remove('crumple');
   svg.innerHTML=''; board=Array(9).fill(null);
-  const ball=makeBall(cx,cy), tx=rnd(10,Math.max(60,innerWidth*.12)), ty=innerHeight-rnd(100,150), dx=tx-cx, dy=ty-cy;
+  const ball=makeBall(cx,cy), tx=rnd(10,Math.max(60,innerWidth*.12)), ty=innerHeight-rnd(160,210), dx=tx-cx, dy=ty-cy;
   const a=ball.animate([
     {transform:'translate(0,0) rotate(0) scale(.9)'},
     {transform:`translate(${dx*.55}px,${dy*.35-130}px) rotate(260deg) scale(.8)`,offset:.5},
-    {transform:`translate(${dx}px,${dy}px) rotate(560deg) scale(.7)`}],
+    {transform:`translate(${dx}px,${dy}px) rotate(560deg) scale(.8)`}],
     {duration:850,easing:'cubic-bezier(.35,.6,.5,1)',fill:'forwards'});
   await a.finished; if(ac)tone(90,ac.currentTime,.25,'sine',.3); 
   balls.push(ball); if(balls.length>7)balls.shift().remove();
