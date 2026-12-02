@@ -4,14 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1142945HW06</title>
-<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#7a5330">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f3e6'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='%232a4fa8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#2a4fa8;--pencil:#444}
 *{box-sizing:border-box}
-body{cursor:none;touch-action:none}
+body{cursor:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.status,.score,button,.sub{text-shadow:0 0 .6px currentColor}
+.status{transform:rotate(-.7deg);transform-origin:left}
+#wear{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #doodle{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px 16px;overflow-x:hidden;
- font-family:'Ma Shan Zheng','DFKai-SB','BiauKai',cursive;color:var(--pencil);
+ font-family:'LXGW WenKai TC','Kaiti TC','DFKai-SB','BiauKai',cursive;color:var(--pencil);
  background:
   radial-gradient(ellipse at 50% 25%,rgba(255,236,190,.38),transparent 62%),
   radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.6) 100%),
@@ -44,15 +50,17 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:ce
 100%{transform:rotate(40deg) scale(.2);clip-path:polygon(20% 15%,50% 25%,85% 10%,75% 50%,90% 85%,50% 75%,10% 90%,25% 48%);filter:brightness(.8) contrast(1.2)}}
 .fresh{animation:fresh .85s cubic-bezier(.2,.8,.3,1)}
 @keyframes fresh{from{transform:translate(70px,110vh) rotate(14deg)}65%{transform:translate(0,-14px) rotate(-2.5deg)}to{transform:rotate(-1.2deg)}}
-h1{margin:0 0 4px;font-size:30px;letter-spacing:2px;color:var(--ink);transform:rotate(1deg);text-shadow:0 0 1px rgba(42,79,168,.5)}
-#board{width:100%;display:block;touch-action:none;cursor:none;user-select:none;filter:url(#rough)}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:2px;color:var(--ink);transform:rotate(1deg);text-shadow:0 0 1px rgba(42,79,168,.5)}
+#board{overflow:visible;width:100%;display:block;touch-action:none;cursor:none;user-select:none;filter:url(#rough)}
 .panel{width:min(440px,100%);padding:10px 16px 12px;background:linear-gradient(160deg,#fff4a8,#f7e47a);transform:rotate(1deg);z-index:2;
- box-shadow:0 8px 16px rgba(0,0,0,.4);border-radius:2px}
+ box-shadow:0 8px 16px rgba(0,0,0,.4);border-radius:2px;position:relative}
 .status{min-height:28px;font-size:20px;margin:0 0 4px;color:var(--ink)}
 .score{display:flex;justify-content:space-around;font-size:18px;margin:2px 0 8px}
-.btns{display:flex;gap:10px}
-button{font-family:inherit;font-size:18px;padding:5px 14px;border:2px solid var(--pencil);background:#fffbe0;border-radius:3px 8px 4px 9px;cursor:pointer;box-shadow:2px 3px 0 rgba(0,0,0,.25)}
-button:active{transform:translate(2px,3px);box-shadow:none}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.hint{font-size:14px;opacity:.7;margin-top:8px}
+button{font-family:inherit;font-size:19px;padding:4px 10px;border:0;background:none;color:var(--ink);cursor:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.tape{position:absolute;width:96px;height:28px;z-index:4;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(238,232,206,.72) 50%,rgba(255,255,255,.5));box-shadow:0 1px 3px rgba(0,0,0,.28);clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 25%,100% 50%,96% 75%,100% 100%,0 100%,3% 60%)}
+.panel::after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.16) 50%,rgba(255,255,255,.5))}
 #desk{position:fixed;inset:0;pointer-events:none;z-index:1}
 .ball{position:fixed;width:90px;height:90px;filter:drop-shadow(4px 8px 5px rgba(0,0,0,.45))}
 #pen{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;transform-origin:0 0;filter:drop-shadow(7px 11px 5px rgba(0,0,0,.35))}
@@ -60,19 +68,25 @@ button:active{transform:translate(2px,3px);box-shadow:none}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
-<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
+<filter id="rough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
 <filter id="ballf" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".05" numOctaves="2" seed="3" result="t1"/><feDisplacementMap in="SourceGraphic" in2="t1" scale="16" result="blob"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="5" result="t2"/><feDiffuseLighting in="t2" lighting-color="#f4efdf" surfaceScale="5" result="lit"><feDistantLight azimuth="230" elevation="48"/></feDiffuseLighting><feComposite in="lit" in2="blob" operator="in"/></filter>
 </defs></svg>
+<svg id="wear"></svg>
 <svg id="doodle"></svg>
 <div class="paper" id="paper">
+  <i class="tape" style="top:-12px;right:36px;transform:rotate(5deg)"></i>
   <div class="wrinkle"></div>
   <h1>1142945HW06</h1>
   <svg id="board" viewBox="0 0 300 300"></svg>
+  <svg id="pdoodle" class="layer"></svg>
 </div>
 <div class="panel">
+  <i class="tape" style="top:-14px;left:calc(50% - 48px);transform:rotate(-3deg)"></i>
+  <svg id="kdoodle" class="layer"></svg>
   <div class="status" id="status">拿出紙，畫好格子…</div>
   <div class="score"><span>你 (O) <b id="sp">0</b></span><span>平手 <b id="sd">0</b></span><span>同學 (X) <b id="sc">0</b></span></div>
-  <div class="btns"><button id="again">揉掉換新紙</button><button id="mus">音樂：開</button><button id="wipe">擦桌面</button></div>
+  <div class="btns"><button id="again">揉掉換新紙</button><button id="mus">音樂：開</button><button id="wipe">擦掉塗鴉</button></div>
+  <div class="hint">想用哪個功能，就用筆把那行字圈起來</div>
 </div>
 <div id="desk"></div>
 <div id="pen"><svg width="26" height="130" viewBox="0 0 26 130"><polygon points="13,128 5,100 21,100" fill="#e8c28a"/><polygon points="13,128 10.5,119 15.5,119" fill="#333"/><rect x="5" y="30" width="16" height="70" fill="#f2c230"/><rect x="5" y="30" width="5" height="70" fill="#d9a514"/><rect x="16" y="30" width="5" height="70" fill="#f8d95e"/><rect x="5" y="18" width="16" height="12" fill="#b9bcc2"/><rect x="5" y="21" width="16" height="2" fill="#8d9096"/><rect x="5" y="4" width="16" height="14" rx="3" fill="#e58a96"/></svg></div>
@@ -145,6 +159,13 @@ function fanfare(kind){
   const seq = kind==='win'?[523,659,784,1047,784,1047]:kind==='lose'?[392,349,311,262]:[440,440,392,440];
   seq.forEach((f,i)=>tone(f,t+i*.14,.45,kind==='lose'?'sawtooth':'square',kind==='lose'?.06:.08));
 }
+function paperSound(){
+  if(!ac)return; const dur=.5, len=ac.sampleRate*dur|0, buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);
+  const src=ac.createBufferSource(); src.buffer=buf; const f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=.7;
+  f.frequency.setValueAtTime(600,ac.currentTime); f.frequency.exponentialRampToValueAtTime(3200,ac.currentTime+dur);
+  const g=ac.createGain(); g.gain.value=.45; src.connect(f); f.connect(g); g.connect(master); src.start();
+}
 function pop(){ if(ac) tone(900,ac.currentTime,.08,'sine',.12) }
 
 /* ---------- Drawing ---------- */
@@ -191,6 +212,15 @@ async function placeX(i){
     if(Math.random()<.15) await stroke(humanCurve(q[0],q[1],p[0],p[1],rnd(-2,2)),col,2.4,160);
   }
 }
+async function drawDraw(){   // 平手:用紅筆在棋盤上畫一個大大的 C
+  const cx=150+rnd(-6,6), cy=150+rnd(-6,6), r0=rnd(80,92), sx=rnd(.85,1), tilt=rnd(-.2,.2), open=rnd(.7,.95), n=44, pts=[]; let drift=0;
+  for(let i=0;i<=n;i++){
+    const t=i/n, a=-open-t*(Math.PI*2-open*2)+tilt; drift=(drift+rnd(-1,1))*.85;
+    const rr=r0+drift+Math.sin(t*Math.PI)*rnd(-.3,.3);
+    pts.push([cx+Math.cos(a)*rr*sx, cy+Math.sin(a)*rr]);
+  }
+  await stroke('M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'),'#d63a3a',7,800);
+}
 async function drawWin(line){
   const [a,,c]=line, [x1,y1]=C(a), [x2,y2]=C(c), dx=x2-x1, dy=y2-y1, k=.35;
   await stroke(wobbleLine(x1-dx*k,y1-dy*k,x2+dx*k,y2+dy*k),'#d63a3a',6,520);
@@ -205,7 +235,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let gameId=0, crumpling=false;
 async function newGame(){
   gameId++;
-  svg.innerHTML=''; board=Array(9).fill(null); busy=true; over=false;
+  svg.innerHTML=''; board=Array(9).fill(null); LAYERS.paper.svg.innerHTML=''; busy=true; over=false;
   st.textContent='拿出紙，畫好格子…'; await drawGrid();
   busy=false; st.textContent='輪到你了，用滑鼠(或手指)在格子裡畫一個圈圈';
 }
@@ -224,7 +254,7 @@ async function check(who){
     if(w==='O'){score.p++;fanfare('win');st.textContent=pick(WIN_TALK)}
     else{score.c++;fanfare('lose');st.textContent=pick(CPU_TALK)}
   } else if(board.every(Boolean)){
-    over=true;score.d++;fanfare('draw');st.textContent=pick(DRAW_TALK);
+    over=true;score.d++;await drawDraw();fanfare('draw');st.textContent=pick(DRAW_TALK);
   } else return false;
   sp.textContent=score.p; sd.textContent=score.d; sc.textContent=score.c; busy=false;
   const id=gameId; setTimeout(()=>{if(id===gameId&&over)crumple()},3200); return true;
@@ -245,12 +275,12 @@ svg.addEventListener('pointerdown',e=>{
 });
 function leaveDraw(){
   const {path}=drawing; drawing=null; fadeOut(path);
-  st.textContent='圈要畫在棋盤格子裡；想塗鴉請從桌面起筆'; penDown=false;
+  st.textContent='圈畫得太出去了，塗鴉請從棋盤外面起筆'; penDown=false;
 }
 svg.addEventListener('pointermove',e=>{
   if(!drawing)return;
   const pt=svgPt(e), l=drawing.pts[drawing.pts.length-1];
-  if(pt[0]<-4||pt[0]>304||pt[1]<-4||pt[1]>304){leaveDraw();return}
+  if(pt[0]<-60||pt[0]>360||pt[1]<-60||pt[1]>360){leaveDraw();return}
   if(Math.hypot(pt[0]-l[0],pt[1]-l[1])<1.5)return;
   drawing.pts.push(pt);
   drawing.path.setAttribute('d','M'+drawing.pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'));
@@ -298,6 +328,7 @@ function makeBall(x,y){
 async function crumple(){
   if(crumpling)return; crumpling=true; busy=true; over=true; gameId++;
   if(drawing){drawing.path.remove();drawing=null;penDown=false}
+  if(dd&&dd.name==='paper'){if(dd.path)dd.path.remove();dd=null}
   st.textContent='嘩啦～揉成一團'; crumpleSound();
   paperEl.classList.add('crumple'); await sleep(1000);
   const r=paperEl.getBoundingClientRect(), cx=r.left+r.width/2-45, cy=r.top+r.height/2-45;
@@ -312,33 +343,138 @@ async function crumple(){
   await a.finished; if(ac)tone(90,ac.currentTime,.25,'sine',.3); 
   balls.push(ball); if(balls.length>7)balls.shift().remove();
   await sleep(250);
-  paperEl.style.visibility=''; paperEl.classList.add('fresh'); if(ac)scratch(.35);
+  paperEl.style.visibility=''; paperEl.classList.add('fresh'); paperSound();
   await sleep(880); paperEl.classList.remove('fresh');
   crumpling=false; await newGame();
 }
-/* ---------- 桌面塗鴉(不影響棋局,永久保留) ---------- */
-const dsvg=document.getElementById('doodle'); let dd=null, saved=[];
-try{saved=JSON.parse(localStorage.getItem('hw06_doodle')||'[]')}catch(e){saved=[]}
-const mkDoodle=d=>el('path',{d,fill:'none',stroke:'#f4efe0','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.85},dsvg);
-saved.forEach(mkDoodle);
-const saveDoodle=()=>{try{localStorage.setItem('hw06_doodle',JSON.stringify(saved.slice(-400)))}catch(e){}};
+/* ---------- 全介面塗鴉 (棋盤只負責下棋,其餘任何地方都能畫) ---------- */
+const LAYERS={
+  desk:{svg:document.getElementById('doodle'),color:'#f4efe0',w:3,keep:true},
+  panel:{svg:document.getElementById('kdoodle'),color:'#3a3a3a',w:2.6,keep:true},
+  paper:{svg:document.getElementById('pdoodle'),color:'#444',w:2.6,keep:false}};
+let saved={desk:[],panel:[]}, dd=null, suppress=false;
+try{const o=JSON.parse(localStorage.getItem('hw06_doodle2')||'null');
+  if(o)saved={desk:o.desk||[],panel:o.panel||[]}; else saved.desk=JSON.parse(localStorage.getItem('hw06_doodle')||'[]')}catch(e){}
+const mkDoodle=(L,d)=>el('path',{d,fill:'none',stroke:L.color,'stroke-width':L.w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.88},L.svg);
+saved.desk.forEach(d=>mkDoodle(LAYERS.desk,d)); saved.panel.forEach(d=>mkDoodle(LAYERS.panel,d));
+const saveDoodle=()=>{try{localStorage.setItem('hw06_doodle2',JSON.stringify({desk:saved.desk.slice(-300),panel:saved.panel.slice(-100)}))}catch(e){}};
+const layerAt=t=>t.closest('.paper')?'paper':t.closest('.panel')?'panel':'desk';
+function lpt(L,e){const p=L.svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(L.svg.getScreenCTM().inverse());return [q.x,q.y]}
+function beginPath(){const p=dd.pts[0];dd.path=mkDoodle(dd.L,`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`);scratch(.22)}
 window.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.paper,.panel')||dd)return; initAudio();
-  const pt=[e.clientX,e.clientY]; dd={pts:[pt],last:performance.now(),path:mkDoodle(`M${pt[0]} ${pt[1]}`)}; scratch(.22);
+  if(dd||e.target.closest('#board'))return; initAudio();
+  const name=layerAt(e.target), L=LAYERS[name], btn=!!e.target.closest('button');
+  dd={name,L,cpts:[[e.clientX,e.clientY]],pts:[lpt(L,e)],start:[e.clientX,e.clientY],prev:[e.clientX,e.clientY],pending:btn,btn,drew:false,path:null,last:performance.now()};
+  if(!btn)beginPath();
 });
+function closeSeg(){
+  if(!dd||!dd.path)return;
+  if(dd.pts.length<2){const p=dd.pts[0];dd.path.setAttribute('d',`M${p[0]} ${p[1]} L${p[0]+.1} ${p[1]+.1}`)}
+  if(dd.L.keep){saved[dd.name].push(dd.path.getAttribute('d'));saveDoodle()}
+  dd.path=null;
+}
 window.addEventListener('pointermove',e=>{
-  if(!dd)return; const l=dd.pts[dd.pts.length-1];
-  if(Math.hypot(e.clientX-l[0],e.clientY-l[1])<2)return;
-  dd.pts.push([e.clientX,e.clientY]);
-  dd.path.setAttribute('d','M'+dd.pts.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join(' L'));
+  if(!dd)return;
+  if(dd.pending){ if(Math.hypot(e.clientX-dd.start[0],e.clientY-dd.start[1])<6)return; dd.pending=false; dd.drew=true; beginPath(); }
+  dd.cpts.push([e.clientX,e.clientY]);
+  const t=document.elementFromPoint(e.clientX,e.clientY), name=t?layerAt(t):'desk';
+  if(name!==dd.name){
+    closeSeg(); const L=LAYERS[name]; dd.name=name; dd.L=L;
+    dd.pts=[lpt(L,{clientX:dd.prev[0],clientY:dd.prev[1]})]; beginPath();
+  }
+  const pt=lpt(dd.L,e), l=dd.pts[dd.pts.length-1];
+  if(Math.hypot(pt[0]-l[0],pt[1]-l[1])<1.5)return;
+  dd.pts.push(pt); dd.prev=[e.clientX,e.clientY];
+  dd.path.setAttribute('d','M'+dd.pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'));
   const now=performance.now(); if(now-dd.last>230){dd.last=now;scratch(.22)}
 });
+let allowClick=false;
+function circledButton(cp){
+  if(cp.length<8)return null;
+  const xs=cp.map(p=>p[0]), ys=cp.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const w=x1-x0, h=y1-y0, size=Math.max(w,h), f=cp[0], l=cp[cp.length-1];
+  if(size<30||Math.min(w,h)/size<.2||Math.hypot(f[0]-l[0],f[1]-l[1])>size*.6)return null;
+  let best=null, bd=1e9;
+  document.querySelectorAll('button').forEach(b=>{
+    const r=b.getBoundingClientRect(), mx=r.width*.2, my=r.height*.2;
+    if(x0>r.left+mx||x1<r.right-mx||y0>r.top+my||y1<r.bottom-my)return;
+    if(w>r.width*2.5+60||h>r.height*4+60)return;
+    const d=Math.hypot((x0+x1)/2-(r.left+r.right)/2,(y0+y1)/2-(r.top+r.bottom)/2);
+    if(d<bd){bd=d;best=b}
+  });
+  return best;
+}
 function endDoodle(){
-  if(!dd)return; if(dd.pts.length<2){const p=dd.pts[0];dd.path.setAttribute('d',`M${p[0]} ${p[1]} L${p[0]+.1} ${p[1]+.1}`)}
-  saved.push(dd.path.getAttribute('d')); saveDoodle(); dd=null;
+  if(!dd)return; const d0=dd; closeSeg(); dd=null;
+  const b=circledButton(d0.cpts);
+  if(b){allowClick=true;b.click();allowClick=false}
 }
 window.addEventListener('pointerup',endDoodle); window.addEventListener('pointercancel',endDoodle);
-document.getElementById('wipe').onclick=()=>{initAudio();dsvg.innerHTML='';saved=[];saveDoodle();crumpleSound()};
+window.addEventListener('click',e=>{if(e.target.closest('button')&&!allowClick){e.stopPropagation();e.preventDefault()}},true);
+window.addEventListener('mousedown',e=>{if(!e.target.closest('button'))e.preventDefault()});
+window.addEventListener('selectstart',e=>e.preventDefault());
+window.addEventListener('dragstart',e=>e.preventDefault());
+document.getElementById('wipe').onclick=()=>{initAudio();for(const k in LAYERS)LAYERS[k].svg.innerHTML='';saved={desk:[],panel:[]};saveDoodle();crumpleSound()};
+/* ---------- 課桌使用痕跡 (固定亂數種子,每次載入都一樣) ---------- */
+function drawWear(){
+  const W=innerWidth,H=innerHeight,ws=document.getElementById('wear'); ws.innerHTML='';
+  let seed=1142945; const r=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const R=(a,b)=>a+r()*(b-a);
+  const X=()=>{let x=R(10,W-10); if(W>760&&Math.abs(x-W/2)<235&&r()<.8) x=r()<.5?R(10,W/2-235):R(W/2+235,W-10); return x};
+  const Y=()=>R(10,H-10), P=pts=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+  el('defs',{},ws).innerHTML='<radialGradient id="ink1"><stop offset="0" stop-color="#1c2f66" stop-opacity=".8"/><stop offset=".65" stop-color="#1c2f66" stop-opacity=".4"/><stop offset="1" stop-color="#1c2f66" stop-opacity="0"/></radialGradient>';
+  const FONT="'LXGW WenKai TC',cursive";
+  // 刮痕
+  for(let i=0;i<90;i++){const x=R(0,W),y=Y(),a=R(0,6.28),L=R(15,120),x2=x+Math.cos(a)*L,y2=y+Math.sin(a)*L,cx=(x+x2)/2+R(-8,8),cy=(y+y2)/2+R(-8,8);
+    el('path',{d:`M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`,fill:'none',stroke:i%2?'rgba(255,240,210,.32)':'rgba(40,22,8,.35)','stroke-width':R(.5,1.5)},ws)}
+  // 杯底水痕
+  for(let i=0;i<4;i++){const x=X(),y=Y(),rx=R(26,40),ry=rx*R(.85,1);
+    el('ellipse',{cx:x,cy:y,rx,ry,fill:'none',stroke:'rgba(80,45,18,.26)','stroke-width':R(2,4)},ws);
+    el('ellipse',{cx:x+1,cy:y+1,rx:rx-3,ry:ry-3,fill:'none',stroke:'rgba(255,230,190,.14)','stroke-width':1.5},ws)}
+  // 墨水漬
+  for(let i=0;i<5;i++){const x=X(),y=Y(); el('circle',{cx:x,cy:y,r:R(6,17),fill:'url(#ink1)'},ws);
+    for(let k=0;k<3;k++)el('circle',{cx:x+R(-22,22),cy:y+R(-22,22),r:R(1,3),fill:'rgba(28,47,102,.6)'},ws)}
+  // 圓規戳洞
+  for(let i=0;i<6;i++){const x=X(),y=Y();
+    for(let k=0,n=5+(r()*8|0);k<n;k++)el('circle',{cx:x+R(-18,18),cy:y+R(-18,18),r:R(.7,1.6),fill:'rgba(20,10,3,.75)'},ws)}
+  // 口香糖
+  for(let i=0;i<3;i++)el('ellipse',{cx:X(),cy:Y(),rx:R(5,9),ry:R(3,6),fill:'#d2c0b8',opacity:.8,stroke:'rgba(90,70,60,.5)','stroke-width':1},ws);
+  // 立可白
+  for(let i=0;i<5;i++){const x=X(),y=Y(),a=R(0,6.28),pts=[];for(let k=0;k<6;k++)pts.push([x+Math.cos(a)*k*7+R(-2,2),y+Math.sin(a)*k*7+R(-2,2)]);
+    el('path',{d:P(pts),fill:'none',stroke:'rgba(255,255,255,.55)','stroke-width':R(3,5),'stroke-linecap':'round'},ws)}
+  // 刻字
+  ['到此一遊','好想放學','第三組','考100分','A+B=?','下課!!','睡覺中','加油'].forEach(ph=>{
+    const x=X(),y=Y(),rot=R(-25,25),size=R(22,34),tr=`rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`;
+    el('text',{x:x+1,y:y+1,transform:tr,'font-size':size,'font-family':FONT,fill:'rgba(255,235,205,.35)'},ws).textContent=ph;
+    el('text',{x,y,transform:tr,'font-size':size,'font-family':FONT,fill:'rgba(45,25,10,.55)'},ws).textContent=ph});
+  // 原子筆塗鴉:星星、愛心、笑臉、亂線、被丟棄的井字棋
+  const pen=(d,c='#27407a',w=1.7)=>el('path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.7},ws);
+  for(let i=0;i<4;i++){const x=X(),y=Y(),rr=R(8,15),pts=[];for(let k=0;k<6;k++){const a=-1.57+k*4*Math.PI/5;pts.push([x+Math.cos(a)*rr+R(-1,1),y+Math.sin(a)*rr+R(-1,1)])}pen(P(pts))}
+  for(let i=0;i<3;i++){const x=X(),y=Y(),k=R(.6,1);pen(`M${x} ${y} C${x-18*k} ${y-18*k} ${x-26*k} ${y+6*k} ${x} ${y+22*k} C${x+26*k} ${y+6*k} ${x+18*k} ${y-18*k} ${x} ${y}`,'#a03030')}
+  for(let i=0;i<3;i++){const x=X(),y=Y();el('text',{x,y,transform:`rotate(${R(-30,30).toFixed(0)} ${x} ${y})`,'font-size':R(24,34),'font-family':FONT,fill:'#27407a',opacity:.7},ws).textContent=':)'}
+  for(let i=0;i<5;i++){const x=X(),y=Y(),pts=[];for(let k=0;k<9;k++)pts.push([x+k*6,y+(k%2?-9:9)+R(-2,2)]);pen(P(pts),'#222',1.4)}
+  {const x=r()<.5?R(20,Math.max(40,W/2-300)):W-R(120,200),y=R(40,H-160); pen(`M${x+20} ${y} L${x+19} ${y+66}`,'#222');pen(`M${x+44} ${y-2} L${x+45} ${y+64}`,'#222');pen(`M${x-2} ${y+22} L${x+66} ${y+21}`,'#222');pen(`M${x-1} ${y+44} L${x+65} ${y+45}`,'#222');
+    pen(`M${x+4} ${y+4} L${x+16} ${y+17} M${x+16} ${y+4} L${x+4} ${y+17}`,'#27407a');
+    el('ellipse',{cx:x+32,cy:y+11,rx:7,ry:7.5,fill:'none',stroke:'#a03030','stroke-width':1.7,opacity:.7},ws);
+    pen(`M${x+27} ${y+27} L${x+39} ${y+40} M${x+39} ${y+27} L${x+27} ${y+40}`,'#27407a')}
+  // 桌上的小東西
+  el('defs',{},ws).innerHTML='<filter id="ds" x="-20%" y="-30%" width="150%" height="180%"><feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#000" flood-opacity=".38"/></filter>';
+  if(W>760){
+    const rx=W-R(300,340), ry=H-R(110,150), g=el('g',{transform:`translate(${rx.toFixed(0)} ${ry.toFixed(0)}) rotate(${R(-14,-6).toFixed(1)})`,filter:'url(#ds)'},ws);
+    el('rect',{width:270,height:36,rx:2,fill:'#e9d58a',stroke:'rgba(110,80,25,.6)'},g);
+    for(let k=0;k<=33;k++){const L=k%5===0?14:7; el('line',{x1:6+k*8,y1:0,x2:6+k*8,y2:L,stroke:'rgba(70,50,15,.75)','stroke-width':.9},g);
+      if(k%5===0&&k<33){el('text',{x:6+k*8-3,y:28,'font-size':10,'font-family':'monospace',fill:'rgba(70,50,15,.8)'},g).textContent=k/5}}
+    const ex=R(30,Math.max(60,W/2-330)), ey=R(H*.55,H-90), e=el('g',{transform:`translate(${ex.toFixed(0)} ${ey.toFixed(0)}) rotate(${R(-30,30).toFixed(0)})`,filter:'url(#ds)'},ws);
+    el('rect',{width:58,height:26,rx:4,fill:'#f2efe8',stroke:'rgba(0,0,0,.2)'},e);
+    el('rect',{x:0,y:0,width:26,height:26,rx:4,fill:'#2f6fb5'},e);
+    el('rect',{x:10,y:0,width:16,height:26,fill:'#2f6fb5'},e);
+    for(let k=0;k<7;k++)el('ellipse',{cx:ex+R(-14,60),cy:ey+R(26,44),rx:R(1.5,3.5),ry:R(1,2),fill:'rgba(200,196,186,.9)',transform:`rotate(${R(0,180).toFixed(0)} ${ex} ${ey})`},ws);
+    const cx=W-R(80,140), cy=R(60,H*.4);
+    el('path',{d:`M${cx} ${cy} v38 a7 7 0 0 0 14 0 v-34 a5 5 0 0 0 -10 0 v30`,fill:'none',stroke:'#c4c8ce','stroke-width':2.2,'stroke-linecap':'round',filter:'url(#ds)',transform:`rotate(${R(-25,25).toFixed(0)} ${cx} ${cy})`},ws);
+  }
+}
+drawWear(); let rzT; window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(drawWear,200)});
+
 paperEl.classList.add('fresh'); setTimeout(()=>paperEl.classList.remove('fresh'),900);
 newGame();
 </script>
