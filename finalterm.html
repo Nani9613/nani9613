@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1142945FinalTerm</title>
+<style>
+  :root{--bg:#1b1410;--panel:rgba(30,22,16,.82);--fg:#f3e6d0;--accent:#e0a85a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#3a2b1f,#120d09);color:var(--fg);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;top:12px;left:12px;background:var(--panel);border:1px solid #5a4630;border-radius:12px;padding:12px 16px;min-width:210px;backdrop-filter:blur(6px)}
+  #hud h1{font-size:16px;margin:0 0 8px;color:var(--accent);letter-spacing:1px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:4px 0;font-size:14px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid #888}
+  .b{background:#111}.w{background:#f4f4f4}
+  #turn{font-weight:700}
+  #bar{position:fixed;left:12px;top:180px;width:210px;display:flex;flex-direction:column;gap:7px;max-height:calc(100% - 192px);overflow:auto}
+  #bar button{text-align:left}
+  button{background:var(--panel);color:var(--fg);border:1px solid #6b5338;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{background:#4a3825;border-color:var(--accent)}
+  #msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);padding:8px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+  #end{position:fixed;top:12px;right:12px;width:min(320px,92vw);max-height:calc(100% - 90px);overflow:auto;display:none;background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;backdrop-filter:blur(6px)}
+  #end .eh{display:flex;justify-content:space-between;align-items:center}
+  #end h2{margin:0;font-size:16px;color:var(--accent)}
+  #end button{padding:4px 10px;font-size:12px}
+  #end table{width:100%;border-collapse:collapse;margin:6px 0}
+  #end td,#end th{padding:2px 4px;text-align:center;border-bottom:1px solid #4a3825}
+  #end .win{font-size:18px;font-weight:700;color:var(--accent);margin:6px 0}
+  #end .comp{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid #6b5338;margin:6px 0}
+  #end canvas{width:100%;background:rgba(0,0,0,.25);border-radius:8px}
+  #end .note{opacity:.7;font-size:11px;margin:4px 0 8px}
+  .sq{display:inline-block;width:10px;height:10px;border:1px solid #888;margin:0 3px 0 6px;vertical-align:-1px}
+  #end #again{margin-top:6px;width:100%;padding:9px;font-size:14px}
+  #slam{position:fixed;right:18px;bottom:20px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e5533f,#9b1c12);border:3px solid #3a0a05;color:#fff2e0;font-size:20px;font-weight:700;letter-spacing:2px;box-shadow:0 6px 0 #5a120a,0 12px 20px rgba(0,0,0,.5);z-index:5}
+  #slam:active{transform:translateY(5px);box-shadow:0 1px 0 #5a120a,0 4px 10px rgba(0,0,0,.5)}
+  #banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:8;padding:22px 56px 20px;background:#eadfc4;border:1px solid #5a4630;box-shadow:0 10px 40px rgba(0,0,0,.55);text-align:center;font-family:"Noto Serif TC","Songti TC","PMingLiU","Source Han Serif TC",serif;color:#2a1a0a}
+  #banner h1{margin:0;font-size:clamp(30px,5.5vw,60px);font-weight:700;letter-spacing:.28em;padding-left:.28em}
+  #banner p{margin:8px 0 0;font-size:clamp(13px,2vw,18px);letter-spacing:.12em;color:#5a4630}
+  #banner .seal{position:absolute;right:-14px;top:-14px;width:42px;height:42px;line-height:42px;background:#b3261e;color:#f6e8d0;font-size:24px;font-weight:700;border-radius:3px;transform:rotate(6deg)}
+  #banner.show{animation:bn 4.6s ease forwards}
+  @keyframes bn{0%{opacity:0;transform:translate(-50%,-44%)}9%{opacity:1;transform:translate(-50%,-50%)}85%{opacity:1}100%{opacity:0}}
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,3,.85);z-index:9}
+  #start div{text-align:center}
+  #start h1{font-size:34px;color:var(--accent);margin:0 0 6px}
+  #start p{opacity:.8;margin:6px 0 18px}
+</style>
+</head>
+<body>
+<div id="start"><div>
+  <h1>九路圍棋 9×9 Go</h1>
+  <p>1142945FinalTerm · 3D 版</p>
+  <p style="font-size:13px">拖曳旋轉視角 ‧ 滾輪縮放 ‧ 點擊交叉點落子</p>
+  <button id="go" style="font-size:18px;padding:12px 32px">開始遊戲</button>
+</div></div>
+
+<div id="hud">
+  <h1>1142945FinalTerm</h1>
+  <div class="row"><span>輪到</span><span id="turn"></span></div>
+  <div class="row"><span><i class="dot b"></i>黑 提子</span><span id="capB">0</span></div>
+  <div class="row"><span><i class="dot w"></i>白 提子</span><span id="capW">0</span></div>
+  <div class="row"><span>手數</span><span id="moves">0</span></div>
+</div>
+<div id="msg"></div>
+<div id="bar">
+  <button id="pass">虛手 Pass</button>
+  <button id="undo">悔棋</button>
+  <button id="new">重新開始</button>
+  <button id="view">重設視角</button>
+  <button id="mode">模式：雙人對戰</button>
+  <button id="bgm">音樂：開</button>
+  <button id="sfx">音效：開</button>
+</div>
+<button id="slam">拍桌</button>
+<div id="banner"><h1 id="bh"></h1><p id="bp"></p><div class="seal">終</div></div>
+<div id="end">
+  <div class="eh"><h2>對局結束</h2><button id="fold">收合</button></div>
+  <div id="endBody">
+    <div id="result"></div>
+    <div>形勢曲線（黑方領先目數，含貼目）</div>
+    <canvas id="lead" width="288" height="110"></canvas>
+    <div class="note">收合面板可查看盤面上標示的地盤；目前未偵測死子，棋盤上所有棋子都視為活棋。</div>
+    <button id="again">再來一局</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===================== 圍棋規則 ===================== */
+const N = 9, KOMI = 5.5;
+const idx = (x, y) => y * N + x;
+const nbrs = i => {
+  const x = i % N, y = (i / N) | 0, r = [];
+  if (x > 0) r.push(i - 1); if (x < N - 1) r.push(i + 1);
+  if (y > 0) r.push(i - N); if (y < N - 1) r.push(i + N);
+  return r;
+};
+function group(b, i) {            // 回傳同色連通塊與氣
+  const c = b[i], st = [i], seen = new Set([i]), libs = new Set();
+  for (let k = 0; k < st.length; k++)
+    for (const n of nbrs(st[k])) {
+      if (b[n] === 0) libs.add(n);
+      else if (b[n] === c && !seen.has(n)) { seen.add(n); st.push(n); }
+    }
+  return { stones: st, libs };
+}
+const newState = () => ({ b: Array(N * N).fill(0), turn: 1, cap: [0, 0, 0], ko: -1, pass: 0, last: -1, moves: 0, over: false });
+const clone = s => ({ ...s, b: s.b.slice(), cap: s.cap.slice() });
+
+// 嘗試落子：回傳新狀態或 {err}
+function tryPlay(s, i) {
+  if (s.b[i] !== 0) return { err: "此處已有棋子" };
+  if (i === s.ko) return { err: "打劫：不能立刻提回" };
+  const t = clone(s), me = s.turn, op = 3 - me;
+  t.b[i] = me;
+  let captured = [];
+  for (const n of nbrs(i)) if (t.b[n] === op) {
+    const g = group(t.b, n);
+    if (g.libs.size === 0) { g.stones.forEach(k => { if (t.b[k]) { t.b[k] = 0; captured.push(k); } }); }
+  }
+  const mine = group(t.b, i);
+  if (mine.libs.size === 0) return { err: "禁著點：自殺手不被允許" };
+  t.ko = (captured.length === 1 && mine.stones.length === 1 && mine.libs.size === 1) ? captured[0] : -1;
+  t.cap[me] += captured.length;
+  t.turn = op; t.pass = 0; t.last = i; t.moves++;
+  return { state: t, captured };
+}
+
+// 數目（中國式：子 + 地），回傳各方目數與每個空點的歸屬
+function analyze(b) {
+  const sc = [0, 0, 0], own = Array(b.length).fill(0), seen = new Set();
+  for (let i = 0; i < b.length; i++) {
+    if (b[i]) { sc[b[i]]++; continue; }
+    if (seen.has(i)) continue;
+    const q = [i], border = new Set(); seen.add(i);
+    for (let k = 0; k < q.length; k++)
+      for (const n of nbrs(q[k])) {
+        if (b[n] === 0) { if (!seen.has(n)) { seen.add(n); q.push(n); } }
+        else border.add(b[n]);
+      }
+    if (border.size === 1) { const c = [...border][0]; sc[c] += q.length; q.forEach(k => own[k] = c); }
+  }
+  return { sc, own };
+}
+const score = b => analyze(b).sc;
+
+/* ===================== 音效與背景音樂（Web Audio 合成：木質落子、殘響、環境音） ===================== */
+const Audio_ = (() => {
+  let ac, bus, bgmGain, ambGain, sfxGain, noiseBuf, step = 0, nextT = 0, pos = 4;
+  const on = { bgm: true, sfx: true };
+  const pent = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+  const freq = n => 220 * Math.pow(2, n / 12);
+  function init() {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const master = ac.createGain(); master.gain.value = .85;
+    const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    const conv = ac.createConvolver(), len = ac.sampleRate * 2.4, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    conv.buffer = ir; const wet = ac.createGain(); wet.gain.value = .3; conv.connect(wet); wet.connect(master);
+    bus = ac.createGain(); bus.connect(master); bus.connect(conv);         // 乾聲 + 殘響
+    bgmGain = ac.createGain(); bgmGain.gain.value = .3; bgmGain.connect(bus);
+    sfxGain = ac.createGain(); sfxGain.gain.value = .8; sfxGain.connect(bus);
+    ambGain = ac.createGain(); ambGain.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const br = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate), bd = br.getChannelData(0); let last = 0;   // 環境音：布朗噪音 + 慢速起伏
+    for (let i = 0; i < bd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
+    const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), ag = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    src.buffer = br; src.loop = true; lp.type = "lowpass"; lp.frequency.value = 420; ag.gain.value = .12;
+    lfo.frequency.value = .08; lg.gain.value = .05; lfo.connect(lg); lg.connect(ag.gain);
+    src.connect(lp); lp.connect(ag); ag.connect(ambGain); src.start(); lfo.start();
+    nextT = ac.currentTime + .2; setInterval(schedule, 100);
+  }
+  function tone(type, f, t, dur, vol, dest, f2, att = .015) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
+  }
+  function pluck(f, t, dur, vol, dest) {                                     // 撥弦音
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = "triangle"; o.frequency.value = f; lp.type = "lowpass";
+    lp.frequency.setValueAtTime(f * 6, t); lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
+  }
+  function nz(t, dur, vol, type, f, q, dest, f2) {                           // 濾波噪音
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5, dur + .05);
+  }
+  function out(pan) {
+    if (!pan) return sfxGain;
+    const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(sfxGain); return p;
+  }
+  function click(t, pan = 0, vol = 1, pr = 1) {                              // 柔和的木質「叩」聲
+    const o = out(pan), p = pr * (.94 + Math.random() * .12);
+    nz(t, .03, .12 * vol, "bandpass", 1100 * p, 1.2, o);
+    tone("sine", 420 * p, t, .09, .22 * vol, o, 0, .003);
+    tone("sine", 840 * p, t, .05, .08 * vol, o, 0, .003);
+    tone("sine", 180 * p, t, .1, .3 * vol, o, 120 * p, .004);
+  }
+  function clickOld(t, pan = 0, vol = 1, pr = 1) {                           // 原本的落子聲
+    const o = out(pan), p = pr * (.92 + Math.random() * .16);
+    nz(t, .025, .5 * vol, "highpass", 2600 * p, .7, o);
+    nz(t, .06, .35 * vol, "bandpass", 1500 * p, 3, o);
+    [[520, .5, .13], [1180, .32, .08], [2150, .18, .05]].forEach(([f, a, d]) => tone("sine", f * p, t, d, a * vol, o, 0, .002));
+    tone("sine", 175 * p, t, .11, .55 * vol, o, 105 * p, .002);
+  }
+  function schedule() {                                                      // 五聲音階撥弦 + 長音墊底 + 偶爾的水滴
+    while (nextT < ac.currentTime + .5) {
+      if (on.bgm) {
+        if (step % 12 === 0) { const r = pent[(Math.random() * 4) | 0] - 12; [0, 7, 12].forEach(k => tone("sine", freq(r + k), nextT, 7, .22, bgmGain, 0, 2)); }
+        if (Math.random() < .55) { pos = Math.max(0, Math.min(pent.length - 1, pos + ((Math.random() * 5) | 0) - 2)); pluck(freq(pent[pos]), nextT, 2.6, .3, bgmGain); }
+        if (step % 17 === 9) tone("sine", 1500, nextT, .22, .06, bgmGain, 700, .005);
+      }
+      nextT += .7; step++;
+    }
+  }
+  const sfx = {
+    place(pan = 0, delay = .3) { clickOld(ac.currentTime + delay, pan * .6, 1.25); },
+    tick() { click(ac.currentTime, 0, .1, 1.7); },                            // 游標移動的輕微聲
+    ui() { click(ac.currentTime, 0, .35, 1.25); },
+    rattle() { const t = ac.currentTime; for (let k = 0; k < 6; k++) click(t + k * .035 + Math.random() * .02, .5, .25, .75 + Math.random() * .3); },
+    capture(n = 1) {
+      const t = ac.currentTime + .35; nz(t, .4, .12, "bandpass", 900, 1, sfxGain, 3200);
+      for (let k = 0; k < Math.min(n + 2, 8); k++) click(t + .12 + k * .07 + Math.random() * .03, Math.random() - .5, .5, .8 + Math.random() * .4);
+      pluck(freq(pent[7]), t, 1.4, .22, sfxGain);
+    },
+    slam() {                                                                  // 拍桌：低沉重擊 + 桌上雜物震動聲
+      const t = ac.currentTime; tone("sine", 95, t, .5, .9, sfxGain, 38, .003);
+      nz(t, .18, .5, "lowpass", 500, .7, sfxGain); nz(t, .05, .4, "bandpass", 900, 1, sfxGain);
+      for (let k = 0; k < 10; k++) click(t + .05 + Math.random() * .6, (Math.random() - .5) * 1.6, .25, .7 + Math.random() * .5);
+    },
+    bad() { tone("sine", 150, ac.currentTime, .22, .3, sfxGain, 85, .005); },
+    pass() { nz(ac.currentTime, .25, .15, "bandpass", 700, 1, sfxGain, 300); },
+    pop() {                                                                   // 煙火
+      const t = ac.currentTime; nz(t, .18, .5, "highpass", 1800, .7, sfxGain); tone("sine", 260, t, .2, .4, sfxGain, 60, .003);
+      for (let k = 0; k < 6; k++) click(t + .1 + Math.random() * .5, (Math.random() - .5) * 1.6, .15, 1.8 + Math.random());
+    },
+    win() {                                                                   // 結束音樂：暖調旋律 + 和弦
+      const f = fin(), t = ac.currentTime + .15; duck(10.5);
+      [4, 7, 9, 12, 9, 7, 12, 14, 16, 14, 12, 9, 12, 16, 19, 21].forEach((n, i) => pluck(freq(n + 12), t + i * .34, 1.8, .3, f));
+      [[0, 4, 7], [-3, 0, 4], [-5, -1, 2], [0, 4, 7]].forEach((ch, i) => ch.forEach(k => tone("sine", freq(k), t + i * 1.36, 3.2, .1, f, 0, .3)));
+      [0, 7, 12, 16].forEach((k, i) => pluck(freq(k + 12), t + 5.6 + i * .06, 3.5, .3, f));
+    },
+    robotWin() {                                                              // 機器人舞曲：24 拍 @120BPM
+      const f = fin(); duck(13); const t = ac.currentTime + .05, riff = [0, 4, 7, 4, 9, 7, 4, 2];
+      for (let b = 0; b < 24; b++) {
+        const tt = t + b * .5;
+        pluck(freq(riff[b % 8] + 12), tt, .45, .3, f);
+        if (b % 2 === 0) { tone("sine", 90, tt, .35, .5, f, 55, .005); pluck(freq(riff[b % 8] - 12), tt, .5, .35, f); }
+        else nz(tt, .12, .25, "bandpass", 1800, 1.5, f);
+        if (b % 4 === 2) pluck(freq(riff[(b + 3) % 8] + 24), tt + .25, .4, .18, f);
+      }
+    },
+  };
+  let duckTimer = 0, ducked = false, curFin = null;
+  function fin() { curFin = ac.createGain(); curFin.connect(bus); return curFin; }
+  function duck(sec) {                                                       // 暫時壓低背景音樂與環境音
+    ducked = true; const t = ac.currentTime;
+    [bgmGain, ambGain].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .15); });
+    clearTimeout(duckTimer); duckTimer = setTimeout(unduck, sec * 1000);
+  }
+  function unduck() {
+    ducked = false; if (!ac || !on.bgm) return; const t = ac.currentTime;
+    [[bgmGain, .3], [ambGain, 1]].forEach(([g, v]) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 1.2); });
+  }
+  return {
+    init, on,
+    play(n, a, b) { if (ac && on.sfx && sfx[n]) sfx[n](a, b); },
+    setBgm(v) { on.bgm = v; if (ac && !ducked) { bgmGain.gain.value = v ? .3 : 0; ambGain.gain.value = v ? 1 : 0; } },
+    stopFinale() { if (!ac) return; if (curFin) curFin.gain.setTargetAtTime(0, ac.currentTime, .05); curFin = null; clearTimeout(duckTimer); unduck(); },
+  };
+})();
+
+/* ===================== 3D 場景 ===================== */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1410);
+scene.fog = new THREE.Fog(0x1b1410, 22, 48);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2a1c, .75));
+const sun = new THREE.DirectionalLight(0xffffff, .9);
+sun.position.set(5, 12, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
+scene.add(sun);
+
+// 棋盤：木紋貼圖（格線、星位、座標畫在貼圖上）
+const half = (N - 1) / 2, BW = N + 1.2;
+function woodCanvas(sz, dark) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = sz; const c = cv.getContext("2d");
+  const g = c.createLinearGradient(0, 0, sz, sz); g.addColorStop(0, dark ? "#3a2a1c" : "#dcae62"); g.addColorStop(1, dark ? "#2b1d12" : "#c8964a");
+  c.fillStyle = g; c.fillRect(0, 0, sz, sz);
+  for (let k = 0; k < 420; k++) {
+    const y = Math.random() * sz, w = () => y + (Math.random() - .5) * 14;
+    c.strokeStyle = `rgba(${dark ? "20,10,4" : "110,62,18"},${.03 + Math.random() * .09})`; c.lineWidth = .5 + Math.random() * 2.2;
+    c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(sz * .3, w(), sz * .7, w(), sz, w()); c.stroke();
+  }
+  return cv;
+}
+const tex = cv => { const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; return t; };
+const gridCv = woodCanvas(2048, false), gc = gridCv.getContext("2d"), ppu = 2048 / BW, P = v => (v + BW / 2) * ppu;
+gc.strokeStyle = "#2a1a0a"; gc.lineWidth = 3.5;
+for (let i = 0; i < N; i++) { const a = P(i - half); gc.beginPath(); gc.moveTo(P(-half), a); gc.lineTo(P(half), a); gc.moveTo(a, P(-half)); gc.lineTo(a, P(half)); gc.stroke(); }
+gc.lineWidth = 7; gc.strokeRect(P(-half), P(-half), 8 * ppu, 8 * ppu);
+gc.fillStyle = "#2a1a0a"; [[2, 2], [6, 2], [2, 6], [6, 6], [4, 4]].forEach(([x, y]) => { gc.beginPath(); gc.arc(P(x - half), P(y - half), 11, 0, 7); gc.fill(); });
+gc.fillStyle = "rgba(60,35,10,.75)"; gc.font = "bold 44px sans-serif"; gc.textAlign = "center"; gc.textBaseline = "middle";
+for (let i = 0; i < N; i++) { gc.fillText("ABCDEFGHI"[i], P(i - half), P(half) + .62 * ppu); gc.fillText(String(N - i), P(-half) - .62 * ppu, P(i - half)); }
+const boardMesh = new THREE.Mesh(new THREE.BoxGeometry(BW, .8, BW), new THREE.MeshStandardMaterial({ map: tex(woodCanvas(512, false)), roughness: .55 }));
+boardMesh.position.y = -.4; boardMesh.castShadow = boardMesh.receiveShadow = true; scene.add(boardMesh);
+const topPlane = new THREE.Mesh(new THREE.PlaneGeometry(BW, BW).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex(gridCv), roughness: .42 }));
+topPlane.position.y = .004; topPlane.receiveShadow = true; scene.add(topPlane);
+const table = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, .4, 64), new THREE.MeshStandardMaterial({ map: tex(woodCanvas(1024, true)), roughness: .8 }));
+table.position.y = -1; table.receiveShadow = true; scene.add(table);
+const spot = new THREE.SpotLight(0xffd9a0, .9, 40, .8, 1, 1); spot.position.set(-3, 14, 6); scene.add(spot, spot.target);
+const dustN = 140, dustPos = new Float32Array(dustN * 3);                    // 空中漂浮的微塵
+for (let i = 0; i < dustN; i++) dustPos.set([(Math.random() - .5) * 20, Math.random() * 8, (Math.random() - .5) * 20], i * 3);
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe2b0, size: .07, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })));
+function dustUpdate(dt) {
+  for (let i = 0; i < dustN; i++) {
+    dustPos[i * 3 + 1] += dt * (.12 + (i % 5) * .03); dustPos[i * 3] += Math.sin(i + performance.now() / 4000) * dt * .08;
+    if (dustPos[i * 3 + 1] > 8) dustPos[i * 3 + 1] = 0;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+}
+
+// 棋子
+const stoneGeo = new THREE.SphereGeometry(.46, 32, 20);
+const mats = [null,
+  new THREE.MeshPhysicalMaterial({ color: 0x101010, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .08 }),
+  new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: .3, clearcoat: .7, clearcoatRoughness: .15 })];
+const R = .46, SY = .45, REST = R * SY;
+const stones = new Map();                                    // 位置 -> mesh
+const anims = [];
+const ease = t => 1 - Math.pow(1 - t, 3);
+const pos3 = i => [(i % N) - half, ((i / N) | 0) - half];
+
+// 最後一手標記 & 游標預覽
+const marker = new THREE.Mesh(new THREE.RingGeometry(.14, .2, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe0392b }));
+marker.visible = false; scene.add(marker);
+const ghost = new THREE.Mesh(stoneGeo, mats[1].clone());
+ghost.scale.set(1, SY, 1); ghost.material.transparent = true; ghost.material.opacity = .45; ghost.visible = false; scene.add(ghost);
+
+function ripple(x, z) {                                      // 落子漣漪
+  const m = new THREE.Mesh(new THREE.RingGeometry(.4, .46, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
+  m.position.set(x, .02, z); scene.add(m);
+  anims.push({ t: 0, dur: .6, f(p) { m.scale.setScalar(1 + p * 1.2); m.material.opacity = .8 * (1 - p); }, done() { scene.remove(m); } });
+}
+// ---- 旁邊的提子盤：被吃掉的棋子會飛過去排成一列列 ----
+const trays = { 1: [], 2: [] }, slabs = [], bowlGroups = [];                              // 被提走的黑(1)/白(2)子
+const TS = .55;
+for (const c of [1, 2]) {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(2, .8, 9.8), new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .7 }));
+  t.position.set(c === 1 ? -6.9 : 6.9, -.4, 0); t.receiveShadow = true; scene.add(t); slabs.push(t);
+}
+function traySlot(c, k) {
+  const col = k % 3, row = ((k / 3) | 0) % 18, layer = (k / 54) | 0;
+  return new THREE.Vector3((c === 1 ? -6.9 : 6.9) + (col - 1) * .54, REST * TS + layer * .16, -4.4 + row * .54);
+}
+// 棋罐（裝飾；機器人從白棋罐取子）
+const bowlMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .6, side: THREE.DoubleSide });
+function bowl(x, z, c) {
+  const g = new THREE.Group(); g.position.set(x, -.8, z); scene.add(g); bowlGroups.push(g);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.95, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bowlMat);
+  b.position.y = .95; b.castShadow = true; g.add(b);
+  const wall = r => .95 - Math.sqrt(.9025 - Math.min(r, .9) ** 2), sc = .5, rad = .46 * sc, hh = .207 * sc, placed = [];
+  for (let k = 0, tries = 0; k < 16 && tries < 300; tries++) {                       // 隨機落點，依序「掉」進碗裡
+    const r = Math.sqrt(Math.random()) * .62, a = Math.random() * 6.283, px = Math.cos(a) * r, pz = Math.sin(a) * r;
+    let y = wall(r + rad) + hh + .012;
+    for (const q of placed) {
+      const d = Math.hypot(px - q.x, pz - q.z);
+      if (d < 2 * rad) y = Math.max(y, q.y + 2 * hh * Math.sqrt(1 - (d / (2 * rad)) ** 2) + .006);   // 疊在別顆棋子上
+    }
+    if (y + hh > .8) continue;
+    placed.push({ x: px, y, z: pz }); k++;
+    const m = new THREE.Mesh(stoneGeo, mats[c]); m.scale.set(sc, sc * SY, sc); m.position.set(px, y, pz);
+    m.rotation.set((Math.random() - .5) * .3, Math.random() * 6.28, (Math.random() - .5) * .3); g.add(m);
+  }
+  return Math.max(...placed.map(q => q.y)) + hh;                                      // 回傳棋堆最高點
+}
+const pileTop = bowl(3.2, -6.6, 2); bowl(-3.2, 6.6, 1);
+
+// ---- 提子預覽標記 ----
+const capMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: .8, depthTest: false });
+const capGeo = new THREE.BoxGeometry(.66, .02, .12);
+const capMarks = [];
+function showCaps(list) {
+  while (capMarks.length < list.length) { const m = new THREE.Group(); [1, -1].forEach(k => { const b = new THREE.Mesh(capGeo, capMat); b.rotation.y = k * Math.PI / 4; b.renderOrder = 5; m.add(b); }); scene.add(m); capMarks.push(m); }
+  capMarks.forEach((m, k) => {
+    const on = k < list.length; m.visible = on;
+    if (on) { const [x, z] = pos3(list[k]); m.position.set(x, REST * 2 + .03, z); }
+  });
+}
+
+function burst(x, y, z, n, sp, dur, cols, grav = 6, size = .22) {            // 粒子爆發
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), vel = [], tmp = new THREE.Color();
+  for (let k = 0; k < n; k++) {
+    pos.set([x, y, z], k * 3);
+    const a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), v = sp * (.4 + Math.random() * .6);
+    vel.push(v * Math.sin(b) * Math.cos(a), v * Math.cos(b), v * Math.sin(b) * Math.sin(a));
+    tmp.set(cols[(Math.random() * cols.length) | 0]); col.set([tmp.r, tmp.g, tmp.b], k * 3);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pts = new THREE.Points(geo, mat); scene.add(pts); let last = 0;
+  anims.push({ t: 0, dur, f(p) {
+    const dt = (p - last) * dur; last = p;
+    for (let k = 0; k < n; k++) { vel[k * 3 + 1] -= grav * dt; pos[k * 3] += vel[k * 3] * dt; pos[k * 3 + 1] += vel[k * 3 + 1] * dt; pos[k * 3 + 2] += vel[k * 3 + 2] * dt; }
+    geo.attributes.position.needsUpdate = true; mat.opacity = 1 - p * p;
+  }, done() { scene.remove(pts); geo.dispose(); mat.dispose(); } });
+}
+const later = (d, fn) => anims.push({ t: -d, dur: .01, f() {}, done: fn });
+const terrMeshes = [];
+const terrMats = { 1: new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .85 }), 2: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 }) };
+const terrGeo = new THREE.PlaneGeometry(.4, .4).rotateX(-Math.PI / 2);
+function showTerritory(own) {                                // 結算時在地盤上放小方塊
+  terrMeshes.forEach(m => scene.remove(m)); terrMeshes.length = 0;
+  if (!own) return;
+  own.forEach((o, i) => {
+    if (!o) return;
+    const m = new THREE.Mesh(terrGeo, terrMats[o]), [x, z] = pos3(i);
+    m.position.set(x, .03, z); m.scale.setScalar(.001); scene.add(m); terrMeshes.push(m);
+    anims.push({ t: -terrMeshes.length * .03, dur: .35, f(p) { m.scale.setScalar(.001 + ease(p)); } });
+  });
+}
+
+function addStone(i, c, h = 3) {
+  const m = new THREE.Mesh(stoneGeo, mats[c]); const [x, z] = pos3(i);
+  m.castShadow = true; m.userData.c = c; m.scale.set(1, SY, 1); m.position.set(x, h, z);
+  scene.add(m); stones.set(i, m);
+  const amp = .12 * Math.min(1, h - REST), dur = h > 1 ? .5 : .22;
+  anims.push({ t: 0, dur, f(p) {                         // 落下 + 彈跳
+    m.position.y = p < .6 ? h - (h - REST) * ease(p / .6) : REST + Math.sin((p - .6) / .4 * Math.PI) * amp * (1 - p);
+  }, done() { m.position.y = REST; ripple(x, z); } });
+}
+function removeStone(i, order) {
+  const m = stones.get(i); if (!m) return; stones.delete(i);
+  const c = m.userData.c;
+  if (trays[c].length < G.cap[3 - c]) {                      // 被提子：飛到旁邊的提子盤
+    const to = traySlot(c, trays[c].length), from = m.position.clone(); trays[c].push(m);
+    later(.3 + order * .08, () => burst(from.x, REST + .1, from.z, 16, 1.8, .7, [0xffffff, 0xffe9a8], 3, .13));
+    anims.push({ t: -(.35 + order * .08), dur: .8, f(p) {
+      const e = ease(p); m.position.lerpVectors(from, to, e); m.position.y += Math.sin(p * Math.PI) * 1.6;
+      const k = 1 - (1 - TS) * e; m.scale.set(k, k * SY, k);
+    } });
+  } else {                                                   // 悔棋/重來：直接消失
+    anims.push({ t: 0, dur: .35, f(p) { m.scale.setScalar(1 - p); m.scale.y *= SY; }, done() { scene.remove(m); } });
+  }
+}
+function syncBoard(h = 3) {
+  for (const c of [1, 2]) while (trays[c].length > G.cap[3 - c]) scene.remove(trays[c].pop());
+  let n = 0;
+  for (const [i, m] of [...stones]) if (G.b[i] !== m.userData.c) removeStone(i, n++);
+  G.b.forEach((c, i) => { if (c && !stones.has(i)) addStone(i, c, h); });
+  if (G.last >= 0) { const [x, z] = pos3(G.last); marker.position.set(x, REST * 2 + .02, z); marker.visible = true; }
+  else marker.visible = false;
+}
+
+// ---- 機器人手臂（兩節 IK） ----
+const robot = (() => {
+  const L = 8, base = new THREE.Vector3(0, 4.5, -10);
+  const g = new THREE.Group(); g.position.copy(base); g.visible = false; scene.add(g);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xaab3bd, metalness: .7, roughness: .3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2c3136, metalness: .5, roughness: .5 });
+  const mk = (geo, mat, parent = g) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; };
+  mk(new THREE.CylinderGeometry(.9, 1.2, 5.3, 24), dark).position.y = -2.65;
+  mk(new THREE.SphereGeometry(.7, 20, 14), steel);
+  const l1 = mk(new THREE.BoxGeometry(.55, .55, L), steel), l2 = mk(new THREE.BoxGeometry(.45, .45, L), steel);
+  const elbow = mk(new THREE.SphereGeometry(.5, 16, 12), dark);
+  const claw = new THREE.Group(); g.add(claw);
+  mk(new THREE.BoxGeometry(.6, .3, .6), dark, claw).position.y = .15;
+  [-.55, .55].forEach(x => mk(new THREE.BoxGeometry(.12, .5, .3), steel, claw).position.set(x, -.35, 0));
+  const held = mk(stoneGeo, mats[2], claw); held.scale.set(1, SY, 1); held.position.y = -.5; held.visible = false;
+  const rest = new THREE.Vector3(3.2, 3, -6.6), pos = rest.clone();   // pos = 夾住棋子的中心點
+  let dance = 0, scare = 0;
+  const bcv = document.createElement("canvas"); bcv.width = bcv.height = 128; const bc = bcv.getContext("2d");
+  bc.fillStyle = "#d33"; bc.beginPath(); bc.arc(64, 64, 56, 0, 7); bc.fill();
+  bc.fillStyle = "#fff"; bc.font = "bold 92px sans-serif"; bc.textAlign = "center"; bc.textBaseline = "middle"; bc.fillText("!", 64, 70);
+  const bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(bcv), depthTest: false })); bang.visible = false; scene.add(bang);
+  function update(time = 0) {
+    if (dance) {                                              // 贏棋舞蹈：手臂畫8字揮舞、機身隨節拍跳動
+      const t = time - dance;
+      if (t > 12) { dance = 0; moveTo(rest, .8); }
+      else {
+        pos.set(3.6 * Math.sin(t * 3.1), 5.2 + 1.4 * Math.sin(t * 6.2), -3 + 2 * Math.cos(t * 3.1));
+        claw.rotation.z = Math.sin(t * 12) * .6;
+      }
+    } else if (scare) {                                      // 被拍桌嚇到：手臂縮起、發抖、頭上冒驚嘆號
+      const t = time - scare;
+      if (t > 3.2) { scare = 0; bang.visible = false; pos.copy(rest); claw.rotation.z = 0; }
+      else {
+        const jump = t < .15 ? ease(t / .15) : t < 1.6 ? 1 : 1 - ease((t - 1.6) / 1.6), tr = Math.sin(t * 55) * .14 * (t < 1.6 ? 1 : 1 - (t - 1.6) / 1.6);
+        pos.set(rest.x - 1.6 * jump + tr, rest.y + 2.4 * jump + Math.abs(tr), rest.z - 1.4 * jump);
+        claw.rotation.z = Math.sin(t * 40) * .4 * jump;
+        bang.visible = t < 1.8; bang.position.set(rest.x, rest.y + 3.4, rest.z); bang.scale.setScalar(.9 + Math.min(t * 6, 1) * .5);
+      }
+    } else { g.position.y = base.y; claw.rotation.z = 0; }
+    const dx = pos.x - base.x, dz = pos.z - base.z, u = Math.hypot(dx, dz), v = pos.y + .5 - g.position.y;
+    g.rotation.y = Math.atan2(dx, dz);
+    const d = Math.min(Math.hypot(u, v), 2 * L - .01), a0 = Math.atan2(v, u), a1 = a0 + Math.acos(d / (2 * L));
+    const eu = L * Math.cos(a1), ev = L * Math.sin(a1), tu = d * Math.cos(a0), tv = d * Math.sin(a0);
+    elbow.position.set(0, ev, eu); claw.position.set(0, tv, tu);
+    l1.position.set(0, ev / 2, eu / 2); l1.rotation.x = -a1;
+    l2.position.set(0, (ev + tv) / 2, (eu + tu) / 2); l2.rotation.x = -Math.atan2(tv - ev, tu - eu);
+  }
+  const moveTo = (to, dur) => new Promise(res => { const from = pos.clone(); anims.push({ t: 0, dur, f(p) { pos.lerpVectors(from, to, ease(p)); }, done: res }); });
+  return { g, held, rest, moveTo, update, startle: t => { if (!dance) scare = t; }, dance: t => { dance = t; scare = 0; bang.visible = false; held.visible = false; }, stopDance: () => { dance = 0; scare = 0; bang.visible = false; pos.copy(rest); } };
+})();
+
+/* ===================== 相機控制（自製軌道） ===================== */
+const cam = { th: .0, ph: 1.0, r: 16.5 }, camDef = { ...cam };
+let autoRot = false, shakeAmt = 0;
+const look = new THREE.Vector3(0, 1.2, -2);
+function updateCam() {
+  camera.position.set(look.x + cam.r * Math.sin(cam.ph) * Math.sin(cam.th), look.y + cam.r * Math.cos(cam.ph), look.z + cam.r * Math.sin(cam.ph) * Math.cos(cam.th));
+  if (shakeAmt > .001) camera.position.add(new THREE.Vector3((Math.random() - .5) * shakeAmt, (Math.random() - .5) * shakeAmt, (Math.random() - .5) * shakeAmt));
+  camera.lookAt(look);
+}
+let drag = null;
+const cv = renderer.domElement;
+cv.addEventListener("pointerdown", e => { autoRot = false; drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
+    drag.x = e.clientX; drag.y = e.clientY;
+    cam.th -= dx * .008; cam.ph = Math.max(.25, Math.min(1.45, cam.ph - dy * .006));
+  } else hover(e);
+});
+cv.addEventListener("pointerup", e => { if (drag && drag.moved < 6) click(e); drag = null; });
+cv.addEventListener("wheel", e => { cam.r = Math.max(8, Math.min(24, cam.r + e.deltaY * .01)); e.preventDefault(); }, { passive: false });
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function pick(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const o = ray.ray.origin, d = ray.ray.direction; if (d.y >= 0) return -1;
+  const t = -o.y / d.y, x = Math.round(o.x + d.x * t + half), y = Math.round(o.z + d.z * t + half);
+  return (x < 0 || y < 0 || x >= N || y >= N) ? -1 : idx(x, y);
+}
+let lastHover = -1;
+function clearPreview() { ghost.visible = false; showCaps([]); lastHover = -1; }
+function hover(e) {
+  if (G.over || busy || (vsAI && G.turn !== 1)) { clearPreview(); return; }
+  const i = pick(e); if (i < 0) { clearPreview(); return; }
+  const r = tryPlay(G, i); if (r.err) { clearPreview(); return; }
+  if (i !== lastHover) { lastHover = i; Audio_.play("tick"); }
+  const [x, z] = pos3(i); ghost.position.set(x, REST, z);
+  ghost.material.color.set(G.turn === 1 ? 0x151515 : 0xf2efe8); ghost.visible = true;
+  showCaps(r.captured);                                      // 紅圈 = 這步會吃掉的棋子
+}
+
+/* ===================== 遊戲流程 ===================== */
+let G = newState(), history = [];
+const $ = id => document.getElementById(id);
+function toast(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => m.style.opacity = 0, 1600); }
+function ui() {
+  $("turn").innerHTML = `<i class="dot ${G.turn === 1 ? "b" : "w"}"></i>${G.turn === 1 ? "黑棋" : "白棋"}`;
+  $("capB").textContent = G.cap[1]; $("capW").textContent = G.cap[2]; $("moves").textContent = G.moves;
+}
+let busy = false, vsAI = true;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function commit(r, h) {
+  history.push(G); G = r.state; syncBoard(h); ui(); Audio_.play("place", (G.last % N - 4) / 4, h === undefined || h > 1 ? .3 : .13);
+  if (r.captured.length) setTimeout(() => Audio_.play("capture", r.captured.length), 120);
+}
+function click(e) {
+  if (G.over || busy || (vsAI && G.turn !== 1)) return; const i = pick(e); if (i < 0) return;
+  const r = tryPlay(G, i);
+  if (r.err) { Audio_.play("bad"); toast(r.err); return; }
+  commit(r); clearPreview();
+  if (vsAI) setTimeout(aiMove, 150);
+}
+function doPass() { if (G.over || busy || (vsAI && G.turn !== 1)) return; passMove(); }
+function passMove() {
+  toast((G.turn === 1 ? "黑" : "白") + "棋虛手");
+  history.push(G); const t = clone(G); t.turn = 3 - t.turn; t.pass++; t.last = -1; t.ko = -1; t.moves++; G = t;
+  Audio_.play("pass"); syncBoard(); ui(); clearPreview();
+  if (G.pass >= 2) finish(); else if (vsAI && G.turn === 2) setTimeout(aiMove, 150);
+}
+function finish() {
+  G.over = true; clearPreview();
+  const { sc, own } = analyze(G.b); showTerritory(own);
+  const st = [0, 0, 0], tr = [0, 0, 0];
+  G.b.forEach(c => c && st[c]++); own.forEach(o => o && tr[o]++);
+  const b = sc[1], w = sc[2] + KOMI, T = N * N, neutral = T - sc[1] - sc[2];
+  const seg = (v, bg) => `<div style="width:${v / T * 100}%;background:${bg}"></div>`;
+  const pc = v => (v / T * 100).toFixed(0) + "%";
+  $("result").innerHTML = `<div class="win">${b > w ? "黑" : "白"}勝 ${Math.abs(b - w)} 目</div>
+   <table><tr><th></th><th>黑</th><th>白</th></tr>
+   <tr><td>棋子</td><td>${st[1]}</td><td>${st[2]}</td></tr>
+   <tr><td>圍地</td><td>${tr[1]}</td><td>${tr[2]}</td></tr>
+   <tr><td>貼目</td><td>0</td><td>${KOMI}</td></tr>
+   <tr><td><b>總目數</b></td><td><b>${b}</b></td><td><b>${w}</b></td></tr>
+   <tr><td>提子數</td><td>${G.cap[1]}</td><td>${G.cap[2]}</td></tr></table>
+   <div>盤面控制（共 ${T} 點）：黑 ${pc(sc[1])}　白 ${pc(sc[2])}　公共 ${pc(neutral)}</div>
+   <div class="comp">${seg(st[1], "#111")}${seg(tr[1], "#666")}${seg(neutral, "#b89a68")}${seg(tr[2], "#bbb")}${seg(st[2], "#f4f4f4")}</div>
+   <div class="note"><i class="sq" style="background:#111"></i>黑子<i class="sq" style="background:#666"></i>黑地<i class="sq" style="background:#b89a68"></i>公共<i class="sq" style="background:#bbb"></i>白地<i class="sq" style="background:#f4f4f4"></i>白子</div>
+   <div>總手數 ${G.moves}（含虛手）</div>`;
+  drawLead(history.concat([G]));
+  $("endBody").style.display = ""; $("fold").textContent = "收合"; $("end").style.display = "block";
+  celebrate(vsAI && w > b);
+  showBanner((vsAI ? (b > w ? "你" : "電腦") : (b > w ? "黑" : "白")) + "勝 " + Math.abs(b - w) + " 目", `黑 ${b} 目　白 ${w} 目（含貼目 ${KOMI}）`);
+}
+function showBanner(t, sub) {
+  const el = $("banner"); $("bh").textContent = t; $("bp").textContent = sub;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+}
+function celebrate(robotWin) {                               // 終局特效：煙火 + 彩帶 + 鏡頭緩慢環繞
+  autoRot = true;
+  const cols = [0xff5a5a, 0xffd166, 0x6bd5ff, 0xb28dff, 0x7dffb2, 0xffffff];
+  for (let k = 0; k < 9; k++) {
+    const x = (Math.random() - .5) * 9, z = (Math.random() - .5) * 9, y = 3 + Math.random() * 3.5, c = cols[k % cols.length];
+    later(.5 + k * .45, () => { burst(x, y, z, 70, 4.2, 1.7, [c, 0xffffff], 3.2, .24); Audio_.play("pop"); });
+  }
+  for (let k = 0; k < 3; k++) later(.3 + k * 1.2, () => burst((Math.random() - .5) * 6, 8, (Math.random() - .5) * 6, 120, 3, 4.5, cols, 1.6, .2));
+  if (robotWin) {
+    robot.dance(clock.elapsedTime); Audio_.play("robotWin");
+    for (let k = 0; k < 4; k++) later(.4 + k * 1.5, () => burst(0, 7 + k, -8, 80, 4, 2, cols, 2.5, .22));
+  } else Audio_.play("win");
+}
+function drawLead(states) {                                  // 每一手的領先目數曲線
+  const cv = $("lead"), c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const ys = states.map(s => { const a = score(s.b); return a[1] - a[2] - KOMI; });
+  const m = Math.max(10, ...ys.map(Math.abs));
+  const X = k => ys.length < 2 ? 3 : k / (ys.length - 1) * (W - 6) + 3, Y = v => H / 2 - v / m * (H / 2 - 8);
+  c.clearRect(0, 0, W, H); c.strokeStyle = "#6b5338"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+  c.beginPath(); ys.forEach((v, k) => k ? c.lineTo(X(k), Y(v)) : c.moveTo(X(k), Y(v)));
+  c.strokeStyle = "#e0a85a"; c.lineWidth = 2; c.stroke();
+  c.fillStyle = "#f3e6d0"; c.font = "11px sans-serif"; c.fillText("黑領先", 4, 12); c.fillText("白領先", 4, H - 4);
+}
+function reset() {
+  if (busy) { toast("電腦下棋中，請稍候"); return; }
+  G = newState(); history = []; clearPreview(); showTerritory(null); robot.stopDance(); Audio_.stopFinale(); autoRot = false; $("banner").classList.remove("show"); $("end").style.display = "none"; syncBoard(); ui();
+}
+
+/* ---- AI（白棋）：簡易評分法 ---- */
+function aiChoose(s) {
+  const me = s.turn, op = 3 - me, cx = (N - 1) / 2;
+  const star = new Set([idx(2, 2), idx(6, 2), idx(2, 6), idx(6, 6), idx(4, 4)]);
+  let best = -1, bs = -1e9;
+  for (let i = 0; i < N * N; i++) {
+    const r = tryPlay(s, i); if (r.err) continue;
+    const t = r.state, my = group(t.b, i), ns = nbrs(i);
+    let sc = r.captured.length * 12 + Math.random() * 1.5;
+    if (ns.every(n => s.b[n] === me)) sc -= 30;                              // 不填自己的眼
+    if (my.libs.size === 1 && !r.captured.length) sc -= my.stones.length * 7;  // 避免自己被叫吃
+    sc += Math.min(my.libs.size, 4) * .8;
+    const seen = new Set();
+    for (const n of ns) {
+      if (t.b[n] === op) {                                                   // 叫吃對方
+        const g = group(t.b, n), k = Math.min(...g.stones);
+        if (!seen.has(k) && g.libs.size === 1) { seen.add(k); sc += g.stones.length * 4; }
+      } else if (s.b[n] === me) {                                            // 救自己被叫吃的棋
+        const g = group(s.b, n), k = -1 - Math.min(...g.stones);
+        if (!seen.has(k) && g.libs.size === 1 && my.libs.size >= 2) { seen.add(k); sc += g.stones.length * 9; }
+      }
+    }
+    sc -= Math.hypot(i % N - cx, ((i / N) | 0) - cx) * .3;
+    if (s.moves < 12 && star.has(i)) sc += 2.5;
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  if (best < 0 || bs < -8) return -1;
+  if (s.pass >= 1) { const sc = score(s.b); if (sc[2] + KOMI > sc[1]) return -1; }   // 對方虛手且自己領先 → 虛手結束
+  return best;
+}
+async function aiMove() {
+  if (G.over || G.turn !== 2 || busy || !vsAI) return;
+  busy = true; clearPreview(); toast("電腦思考中…");
+  await sleep(150);
+  if (!vsAI) { busy = false; return; }
+  const mv = aiChoose(G);
+  if (mv < 0) { busy = false; passMove(); return; }
+  const [x, z] = pos3(mv), V = THREE.Vector3, bowlP = robot.rest, hi = new V(x, 2.4, z);
+  await robot.moveTo(new V(bowlP.x, pileTop - .56, bowlP.z), .3);                      // 伸進棋罐
+  robot.held.visible = true; Audio_.play("rattle");
+  await robot.moveTo(new V(bowlP.x, 2.4, bowlP.z), .2);                     // 夾起
+  await robot.moveTo(hi, .4);                                                // 移到目標上方
+  await robot.moveTo(new V(x, REST + .02, z), .15);                          // 放下
+  robot.held.visible = false;
+  commit(tryPlay(G, mv), REST + .06);
+  await robot.moveTo(hi, .15); await robot.moveTo(robot.rest, .35);
+  busy = false; robot.g.visible = vsAI;
+}
+
+$("pass").onclick = doPass;
+$("undo").onclick = () => {
+  if (busy || !history.length) return;
+  do { G = history.pop(); } while (vsAI && G.turn !== 1 && history.length);   // 人機模式：連同電腦那一手一起悔
+  G.over = false; $("end").style.display = "none"; showTerritory(null); robot.stopDance(); Audio_.stopFinale(); autoRot = false; $("banner").classList.remove("show"); syncBoard(); ui(); clearPreview();
+};
+$("new").onclick = reset; $("again").onclick = reset;
+$("view").onclick = () => Object.assign(cam, camDef);
+$("bgm").onclick = e => { Audio_.setBgm(!Audio_.on.bgm); e.target.textContent = "音樂：" + (Audio_.on.bgm ? "開" : "關"); };
+$("sfx").onclick = e => { Audio_.on.sfx = !Audio_.on.sfx; e.target.textContent = "音效：" + (Audio_.on.sfx ? "開" : "關"); };
+$("go").onclick = () => { Audio_.init(); $("start").style.display = "none"; };
+
+let slamming = false;
+function tw(o, to, dur, fn = ease) {                         // 通用補間：位置 + z 軸旋轉
+  const a = { x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.z };
+  return new Promise(res => anims.push({ t: 0, dur, f(p) {
+    const e = fn(p); o.position.set(a.x + (to.x - a.x) * e, a.y + (to.y - a.y) * e, a.z + (to.z - a.z) * e); o.rotation.z = a.r + (to.r - a.r) * e;
+  }, done: res }));
+}
+const handG = (() => {                                       // 從右側伸出來的手臂（藍袖 + 拳頭）
+  const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xe0a982, roughness: .7 }), sleeve = new THREE.MeshStandardMaterial({ color: 0x35506b, roughness: .9 });
+  const add = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; g.add(m); };
+  add(new THREE.BoxGeometry(1.05, .8, .95), skin, 0, 0, 0);
+  for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(.2, 12, 10), skin, -.5, .08, -.33 + k * .22);
+  add(new THREE.BoxGeometry(.55, .2, .3), skin, -.2, .48, .05);
+  add(new THREE.CylinderGeometry(.34, .38, 3, 16), skin, 2, 0, 0, Math.PI / 2);
+  add(new THREE.CylinderGeometry(.52, .6, 6, 16), sleeve, 6, 0, 0, Math.PI / 2);
+  g.visible = false; scene.add(g); return g;
+})();
+function relax(pts, minD, cx, cz, hx, hz) {                  // 讓散開的棋子彼此不重疊
+  for (let it = 0; it < 14; it++) {
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .001;
+      if (d < minD) { const k = (minD - d) / 2 / d; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
+    }
+    pts.forEach(q => { q.x = Math.max(cx - hx, Math.min(cx + hx, q.x)); q.z = Math.max(cz - hz, Math.min(cz + hz, q.z)); });
+  }
+}
+function mess(X, Z) {                                        // 桌上物品被震亂，停留一陣子後慢慢歸位（棋局資料不變）
+  const jit = k => (Math.random() - .5) * 2 * k, V = THREE.Vector3, items = [];
+  const push = (m, home, to, rot, hop) => items.push({ m, home, to, rot, hop, delay: Math.min(.4, Math.hypot(home.x - X, home.z - Z) * .025) });
+  const bs = [...stones].map(([i, m]) => { const [x, z] = pos3(i); return { m, hx: x, hz: z, x: x + jit(.4), z: z + jit(.4) }; });
+  relax(bs, .93, 0, 0, 4.6, 4.6);
+  bs.forEach(o => push(o.m, new V(o.hx, REST, o.hz), new V(o.x, REST + .02, o.z), [jit(.18), jit(3), jit(.18)], .5 + Math.random() * .8));
+  [1, 2].forEach(c => {
+    const o = { x: jit(.5), z: jit(.7) }, cx = (c === 1 ? -6.9 : 6.9) + o.x;
+    const ts = trays[c].map((m, k) => { const sp = traySlot(c, k); return { m, hx: sp.x, hy: sp.y, hz: sp.z, x: sp.x + o.x + jit(.25), z: sp.z + o.z + jit(.25) }; });
+    relax(ts, .5, cx, o.z, .85, 4.6);
+    ts.forEach(q => push(q.m, new V(q.hx, q.hy, q.hz), new V(q.x, q.hy + .02, q.z), [jit(.2), jit(3), jit(.2)], .4 + Math.random() * .6));
+    const sl = slabs[c - 1]; push(sl, sl.position.clone(), sl.position.clone().add(new V(o.x, 0, o.z)), [0, jit(.12), 0], .15);
+  });
+  bowlGroups.forEach(g => push(g, g.position.clone(), g.position.clone().add(new V(jit(.7), 0, jit(.45))), [jit(.25), jit(1), jit(.25)], .5));
+  const T = 5;
+  return new Promise(res => anims.push({ t: 0, dur: T, f(p) {
+    const t = p * T;
+    for (const it of items) {
+      const u = t - it.delay; let e = 0, hop = 0;
+      if (u >= 0 && u < .55) { const q = u / .55; e = 1 - (1 - q) ** 3; hop = it.hop * Math.sin(Math.PI * q); }          // 彈起、散開
+      else if (u >= .55 && u < 3.2) e = 1;                                                                               // 維持散亂
+      else if (u >= 3.2 && u < 4.4) { const q = (u - 3.2) / 1.2; e = 1 - q * q * (3 - 2 * q); hop = .12 * Math.sin(Math.PI * q); }   // 慢慢歸位
+      it.m.position.set(it.home.x + (it.to.x - it.home.x) * e, it.home.y + (it.to.y - it.home.y) * e + hop, it.home.z + (it.to.z - it.home.z) * e);
+      it.m.rotation.set(it.rot[0] * e, it.rot[1] * e, it.rot[2] * e);
+    }
+  }, done() { items.forEach(it => { it.m.position.copy(it.home); it.m.rotation.set(0, 0, 0); }); res(); } }));
+}
+async function slam() {
+  if (slamming) return;
+  if (busy) { toast("電腦下棋中，請稍候"); return; }
+  slamming = busy = true; clearPreview(); marker.visible = false;
+  const X = 9.3, Z = 2.4;
+  handG.position.set(17, 3, Z); handG.rotation.z = -.15; handG.visible = true;
+  await tw(handG, { x: X, y: 6.6, z: Z, r: -.5 }, .4);                       // 手舉高
+  await sleep(150);
+  await tw(handG, { x: X, y: -.36, z: Z, r: .3 }, .12, p => p * p * p);       // 用力拍下
+  Audio_.play("slam");
+  anims.push({ t: 0, dur: .8, f(p) { shakeAmt = .5 * (1 - p) * (1 - p); }, done() { shakeAmt = 0; } });
+  burst(X - .6, -.7, Z, 40, 3, .9, [0xd8c8a8, 0xffffff], 5, .16);
+  if (robot.g.visible) robot.startle(clock.elapsedTime);
+  const settled = mess(X, Z);
+  await sleep(450);
+  tw(handG, { x: 17, y: 3, z: Z, r: -.2 }, .6).then(() => { handG.visible = false; });
+  await settled;
+  marker.visible = G.last >= 0; slamming = busy = false;
+}
+$("slam").onclick = slam;
+function setMode() {
+  $("mode").textContent = vsAI ? "模式：人機對戰（你執黑）" : "模式：雙人對戰";
+  if (!busy) robot.g.visible = vsAI;
+}
+$("mode").onclick = () => {                                  // 中途切換，目前棋局保留
+  vsAI = !vsAI; setMode();
+  toast(vsAI ? "人機對戰：電腦執白，棋局保留" : "雙人對戰，棋局保留");
+  if (vsAI && G.turn === 2 && !G.over && !busy) setTimeout(aiMove, 300);
+};
+$("fold").onclick = e => {
+  const b = $("endBody"), hidden = b.style.display === "none";
+  b.style.display = hidden ? "" : "none"; e.target.textContent = hidden ? "收合" : "展開";
+};
+
+document.querySelectorAll("button:not(#slam)").forEach(b => b.addEventListener("click", () => Audio_.play("ui")));
+
+/* ===================== 主迴圈 ===================== */
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+const clock = new THREE.Clock();
+(function loop() {
+  const dt = clock.getDelta();
+  for (let k = anims.length - 1; k >= 0; k--) {
+    const a = anims[k]; a.t += dt; const p = Math.min(Math.max(a.t, 0) / a.dur, 1); a.f(p);
+    if (p >= 1) { a.done && a.done(); anims.splice(k, 1); }
+  }
+  if (!drag && !$("start").style.display.length) cam.th += .0008;   // 開始前緩慢自轉
+  capMat.opacity = .45 + .4 * Math.sin(clock.elapsedTime * 7); robot.update(clock.elapsedTime); dustUpdate(dt); if (!drag && autoRot) cam.th += .0025;
+  updateCam(); renderer.render(scene, camera); requestAnimationFrame(loop);
+})();
+setMode(); ui();
+</script>
+</body>
+</html>
