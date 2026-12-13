@@ -269,6 +269,10 @@ const Audio_ = (() => {
       nz(t, .18, .5, "lowpass", 500, .7, sfxGain); nz(t, .05, .4, "bandpass", 900, 1, sfxGain);
       for (let k = 0; k < 10; k++) click(t + .05 + Math.random() * .6, (Math.random() - .5) * 1.6, .25, .7 + Math.random() * .5);
     },
+    scare() {                                                                 // 機器人受驚：伺服馬達急促上衝 + 夾爪「喀」一聲 + 持續的細微顫抖
+      const t = ac.currentTime; tone("sawtooth", 160, t, .14, .12, sfxGain, 640, .01);
+      click(t + .15, .3, .6, 1.6); tone("square", 70, t + .16, .9, .07, sfxGain, 55, .02);
+    },
     bad() { tone("sine", 150, ac.currentTime, .22, .3, sfxGain, 85, .005); },
     pass() { nz(ac.currentTime, .25, .15, "bandpass", 700, 1, sfxGain, 300); },
     pop() {                                                                   // 煙火
@@ -313,7 +317,8 @@ const Audio_ = (() => {
 
 /* ===================== 3D 場景 ===================== */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let pr = Math.min(devicePixelRatio, 2), fpsAcc = 0, fpsN = 0, fpsRound = 0;
+renderer.setPixelRatio(pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -323,16 +328,16 @@ const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
 try {                                                        // 程序化環境貼圖：暖色室內 + 柔光箱，讓棋子、木頭、金屬有真實的反射
   const env = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
   env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 20, 40), new THREE.MeshBasicMaterial({ color: 0x2a1c12, side: THREE.BackSide })));
-  [[0, 9.5, 0, 14, .2, 14, 5], [-16, 5, 0, .2, 8, 14, 2.5], [16, 5, -4, .2, 8, 10, 1.8], [0, 6, -19, 20, 8, .2, 2.2]].forEach(([x, y, z, w, h, d, k]) => {
+  [[0, 9.5, 2, 6, .2, 6, 4.5], [-16, 5, 0, .2, 8, 14, 2.5], [16, 5, -4, .2, 8, 10, 1.8], [0, 6, -19, 20, 8, .2, 2.2]].forEach(([x, y, z, w, h, d, k]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial()); m.material.color.setRGB(k, k * .88, k * .7); m.position.set(x, y, z); env.add(m);
   });
   scene.environment = pm.fromScene(env, .04).texture; pm.dispose();
 } catch (err) { console.warn("環境貼圖建立失敗", err); }
 
-scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2a1c, .5));
-const sun = new THREE.DirectionalLight(0xffffff, .9);
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2a1c, .3));
+const sun = new THREE.DirectionalLight(0xfff0dc, .85);
 sun.position.set(5, 12, 6); sun.castShadow = true; sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(3072, 3072);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
 scene.add(sun);
 
@@ -362,18 +367,24 @@ for (let i = 0; i < N; i++) { gc.fillText("ABCDEFGHI"[i], P(i - half), P(half) +
 const bsh = new THREE.Shape(), hw = BW / 2;
 bsh.moveTo(-hw, -hw); bsh.lineTo(hw, -hw); bsh.lineTo(hw, hw); bsh.lineTo(-hw, hw); bsh.lineTo(-hw, -hw);
 const bgeo = new THREE.ExtrudeGeometry(bsh, { depth: .68, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 4 }).rotateX(-Math.PI / 2);
-const woodSide = tex(woodCanvas(512, false)); woodSide.wrapS = woodSide.wrapT = THREE.RepeatWrapping; woodSide.repeat.set(.12, .12);
-const boardMesh = new THREE.Mesh(bgeo, new THREE.MeshStandardMaterial({ color: 0xd9a95b, roughness: .6 }));
+const boardMesh = new THREE.Mesh(bgeo, new THREE.MeshStandardMaterial({ color: 0xd9a95b, roughness: .92 }));
 boardMesh.position.y = -.74; boardMesh.castShadow = boardMesh.receiveShadow = true; scene.add(boardMesh);
 const gridTex = tex(gridCv);
-const topPlane = new THREE.Mesh(new THREE.PlaneGeometry(BW, BW).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: gridTex, roughness: .6 }));
+const topPlane = new THREE.Mesh(new THREE.PlaneGeometry(BW, BW).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: gridTex, roughness: .92 }));
 topPlane.position.y = .004; topPlane.receiveShadow = true; scene.add(topPlane);
 // 桌子、桌腳、地板
 const tableMat = new THREE.MeshStandardMaterial({ map: tex(woodCanvas(1024, true)), roughness: .75 });
 const table = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, .4, 64), tableMat);
 table.position.y = -1; table.receiveShadow = table.castShadow = true; scene.add(table);
-const rim = new THREE.DirectionalLight(0x9fbfff, .25); rim.position.set(-6, 6, -9); scene.add(rim);
-const spot = new THREE.SpotLight(0xffd9a0, .9, 40, .8, 1, 1); spot.position.set(-3, 14, 6); scene.add(spot, spot.target);
+const tEdge = new THREE.Mesh(new THREE.TorusGeometry(11.42, .13, 12, 128).rotateX(Math.PI / 2), tableMat); tEdge.position.y = -.93; tEdge.castShadow = true; scene.add(tEdge);   // 圓潤的桌緣
+const rim = new THREE.DirectionalLight(0xbcd0ff, .6); rim.position.set(6, 3, -12); scene.add(rim);                // 低角度背光：勾勒棋子、棋罐與機器人的輪廓
+const fill = new THREE.DirectionalLight(0xa8c4ff, .2); fill.position.set(-8, 5, 8); scene.add(fill);               // 冷色補光：壓住暗部但保留對比
+const aoCv = document.createElement("canvas"); aoCv.width = aoCv.height = 128;
+{ const c = aoCv.getContext("2d"), gr = c.createRadialGradient(64, 64, 6, 64, 64, 62);
+  gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(.55, "rgba(0,0,0,.25)"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }
+const aoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(aoCv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const aoGeo = new THREE.PlaneGeometry(1.55, 1.55).rotateX(-Math.PI / 2);
+const spot = new THREE.SpotLight(0xffd9a0, .4, 40, .8, 1, 1); spot.position.set(-3, 14, 6); scene.add(spot, spot.target);
 const dustN = 140, dustPos = new Float32Array(dustN * 3);                    // 空中漂浮的微塵
 for (let i = 0; i < dustN; i++) dustPos.set([(Math.random() - .5) * 20, Math.random() * 8, (Math.random() - .5) * 20], i * 3);
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
@@ -387,10 +398,15 @@ function dustUpdate(dt) {
 }
 
 // 棋子
-const stoneGeo = new THREE.SphereGeometry(.46, 48, 28);
+const stoneGeo = (() => {                                     // 超橢圓剖面（接近球形、略扁）：棋面有弧度，才會有漸層與小而銳利的高光
+  const R = .46, e = 2 / 2.15, M = 32, pts = [];
+  for (let k = 0; k <= M; k++) { const t = k / M * Math.PI / 2; pts.push(new THREE.Vector2(R * Math.pow(Math.sin(t), e), -R * Math.pow(Math.cos(t), e))); }
+  for (let k = M - 1; k >= 0; k--) { const t = k / M * Math.PI / 2; pts.push(new THREE.Vector2(R * Math.pow(Math.sin(t), e), R * Math.pow(Math.cos(t), e))); }
+  return new THREE.LatheGeometry(pts, 64);
+})();
 const mats = [null,
-  new THREE.MeshPhysicalMaterial({ color: 0x101010, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .08 }),
-  new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: .3, clearcoat: .7, clearcoatRoughness: .15 })];
+  new THREE.MeshPhysicalMaterial({ color: 0x101010, roughness: .22, metalness: .05, clearcoat: .8, clearcoatRoughness: .18 }),
+  new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: .3, clearcoat: .5, clearcoatRoughness: .25 })];
 const R = .46, SY = .45, REST = R * SY;
 const stones = new Map();                                    // 位置 -> mesh
 const anims = [];
@@ -403,40 +419,51 @@ marker.visible = false; scene.add(marker);
 const ghost = new THREE.Mesh(stoneGeo, mats[1].clone());
 ghost.scale.set(1, SY, 1); ghost.material.transparent = true; ghost.material.opacity = .45; ghost.visible = false; scene.add(ghost);
 
+const rippleGeo = new THREE.RingGeometry(.4, .46, 32).rotateX(-Math.PI / 2);
 function ripple(x, z) {                                      // 落子漣漪
-  const m = new THREE.Mesh(new THREE.RingGeometry(.4, .46, 32).rotateX(-Math.PI / 2),
+  const m = new THREE.Mesh(rippleGeo,
     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
   m.position.set(x, .02, z); scene.add(m);
-  anims.push({ t: 0, dur: .6, f(p) { m.scale.setScalar(1 + p * 1.2); m.material.opacity = .8 * (1 - p); }, done() { scene.remove(m); } });
+  anims.push({ t: 0, dur: .6, f(p) { m.scale.setScalar(1 + p * 1.2); m.material.opacity = .8 * (1 - p); }, done() { scene.remove(m); m.material.dispose(); } });
 }
 // ---- 旁邊的提子盤：被吃掉的棋子會飛過去排成一列列 ----
 const trays = { 1: [], 2: [] }, slabs = [], bowlGroups = [];                              // 被提走的黑(1)/白(2)子
 const TS = .55;
-for (const c of [1, 2]) {
-  const t = new THREE.Mesh(new THREE.BoxGeometry(2, .8, 9.8), new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .7 }));
-  t.position.set(c === 1 ? -6.9 : 6.9, -.4, 0); t.receiveShadow = true; scene.add(t); slabs.push(t);
+const trayWood = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: .5 }), feltMat = new THREE.MeshStandardMaterial({ color: 0x23352a, roughness: 1 });
+for (const c of [1, 2]) {                                    // 提子盤：木托盤 + 絨布底 + 細邊框
+  const x = c === 1 ? -6.9 : 6.9;
+  const t = new THREE.Mesh(new THREE.BoxGeometry(2, .8, 9.8), trayWood); t.position.set(x, -.4, 0); t.castShadow = t.receiveShadow = true; scene.add(t); slabs.push(t);
+  const felt = new THREE.Mesh(new THREE.PlaneGeometry(1.68, 9.46).rotateX(-Math.PI / 2), feltMat); felt.position.set(x, .004, 0); felt.receiveShadow = true; scene.add(felt);
+  [[0, 4.82, 2, .16], [0, -4.82, 2, .16], [-.92, 0, .16, 9.8], [.92, 0, .16, 9.8]].forEach(([dx, dz, w, d]) => {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(w, .06, d), trayWood); r.position.set(x + dx, .03, dz); r.castShadow = r.receiveShadow = true; scene.add(r);
+  });
 }
 function traySlot(c, k) {
   const col = k % 3, row = ((k / 3) | 0) % 18, layer = (k / 54) | 0;
   return new THREE.Vector3((c === 1 ? -6.9 : 6.9) + (col - 1) * .54, REST * TS + layer * .16, -4.4 + row * .54);
 }
 // 棋罐（裝飾；機器人從白棋罐取子）
-const bowlMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .6, side: THREE.DoubleSide });
+const bowlMat = new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: .42, side: THREE.DoubleSide });
+const bowlGeo = (() => {
+  const P = [[0, .08], [.5, .08], [.55, 0], [.7, 0], [.74, .08], [.95, .24], [1.08, .42], [1.12, .62], [1.1, .84], [1.07, 1.02], [1.05, 1.14], [1.02, 1.23], [.98, 1.28], [.94, 1.27], [.92, 1.22], [.95, 1.15]];
+  for (let k = 1; k <= 14; k++) { const f = k / 14 * Math.PI / 2; P.push([.95 * Math.cos(f), 1.15 - .95 * Math.sin(f)]); }   // 內壁：半球
+  return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 56);
+})();
 function bowl(x, z, c) {
   const g = new THREE.Group(); g.position.set(x, -.8, z); scene.add(g); bowlGroups.push(g);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(.95, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bowlMat);
-  b.position.y = .95; b.castShadow = true; g.add(b);
-  const wall = r => .95 - Math.sqrt(.9025 - Math.min(r, .9) ** 2), sc = .5, rad = .46 * sc, hh = .207 * sc, placed = [];
-  for (let k = 0, tries = 0; k < 16 && tries < 300; tries++) {                       // 隨機落點，依序「掉」進碗裡
+  const b = new THREE.Mesh(bowlGeo, bowlMat); b.castShadow = b.receiveShadow = true; g.add(b);
+  const bao = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6).rotateX(-Math.PI / 2), aoMat); bao.position.y = .012; bao.renderOrder = 1; g.add(bao);
+  const wall = r => 1.15 - Math.sqrt(.9025 - Math.min(r, .9) ** 2), sc = .5, rad = .46 * sc, hh = .207 * sc, placed = [];
+  for (let k = 0, tries = 0; k < 22 && tries < 400; tries++) {                       // 隨機落點，依序「掉」進碗裡
     const r = Math.sqrt(Math.random()) * .62, a = Math.random() * 6.283, px = Math.cos(a) * r, pz = Math.sin(a) * r;
     let y = wall(r + rad) + hh + .012;
     for (const q of placed) {
       const d = Math.hypot(px - q.x, pz - q.z);
       if (d < 2 * rad) y = Math.max(y, q.y + 2 * hh * Math.sqrt(1 - (d / (2 * rad)) ** 2) + .006);   // 疊在別顆棋子上
     }
-    if (y + hh > .8) continue;
+    if (y + hh > 1.05) continue;
     placed.push({ x: px, y, z: pz }); k++;
-    const m = new THREE.Mesh(stoneGeo, mats[c]); m.scale.set(sc, sc * SY, sc); m.position.set(px, y, pz);
+    const m = new THREE.Mesh(stoneGeo, mats[c]); m.scale.set(sc, sc * SY, sc); m.position.set(px, y, pz); m.castShadow = true;
     m.rotation.set((Math.random() - .5) * .3, Math.random() * 6.28, (Math.random() - .5) * .3); g.add(m);
   }
   return Math.max(...placed.map(q => q.y)) + hh;                                      // 回傳棋堆最高點
@@ -490,6 +517,7 @@ function showTerritory(own) {                                // 結算時在地�
 function addStone(i, c, h = 3) {
   const m = new THREE.Mesh(stoneGeo, mats[c]); const [x, z] = pos3(i);
   m.castShadow = true; m.userData.c = c; m.scale.set(1, SY, 1); m.position.set(x, h, z);
+  const ao = new THREE.Mesh(aoGeo, aoMat); ao.position.y = -.44; ao.renderOrder = 1; m.add(ao); m.userData.ao = ao;
   scene.add(m); stones.set(i, m);
   const amp = .12 * Math.min(1, h - REST), dur = h > 1 ? .5 : .22;
   anims.push({ t: 0, dur, f(p) {                         // 落下 + 彈跳
@@ -527,14 +555,46 @@ const robot = (() => {
   const steel = new THREE.MeshStandardMaterial({ color: 0xaab3bd, metalness: .9, roughness: .22 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2c3136, metalness: .5, roughness: .5 });
   const mk = (geo, mat, parent = g) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; };
-  mk(new THREE.CylinderGeometry(.9, 1.2, 5.3, 24), dark).position.y = -2.65;
-  mk(new THREE.SphereGeometry(.7, 20, 14), steel);
-  const l1 = mk(new THREE.BoxGeometry(.55, .55, L), steel), l2 = mk(new THREE.BoxGeometry(.45, .45, L), steel);
-  const elbow = mk(new THREE.SphereGeometry(.5, 16, 12), dark);
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .8 }), accent = new THREE.MeshStandardMaterial({ color: 0xe0a030, roughness: .5, metalness: .3 }), chrome = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: .12 });
+  const ped = new THREE.Group(); g.add(ped); ped.position.y = -2.65;
+  const pao = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(-Math.PI / 2), aoMat); pao.position.y = -2.64; pao.renderOrder = 1; ped.add(pao);                    // 底座：立柱 + 錐形座 + 底板 + 螺栓 + 轉盤
+  mk(new THREE.CylinderGeometry(.8, 1, 4.4, 28), dark, ped).position.y = .45;
+  mk(new THREE.CylinderGeometry(1, 1.9, .9, 28), dark, ped).position.y = -2.2;
+  mk(new THREE.CylinderGeometry(2, 2, .18, 32), steel, ped).position.y = -2.56;
+  for (let k = 0; k < 8; k++) { const b = mk(new THREE.CylinderGeometry(.08, .08, .14, 8), chrome, ped); b.position.set(Math.cos(k * .785) * 1.7, -2.42, Math.sin(k * .785) * 1.7); }
+  mk(new THREE.TorusGeometry(.92, .08, 8, 28).rotateX(Math.PI / 2), steel, ped).position.y = 2.1;
+  mk(new THREE.CylinderGeometry(1.1, 1.1, .3, 28), steel, ped).position.y = 2.5;
+  mk(new THREE.CylinderGeometry(.75, .75, 1.2, 28), steel).rotation.z = Math.PI / 2;           // 肩關節
+  mk(new THREE.CylinderGeometry(.45, .45, 1.55, 18), dark).rotation.z = Math.PI / 2;
+  const limb = w => {                                                                          // 手臂節：外殼 + 飾條 + 分節環 + 關節座 + 油壓缸 + 活塞 + 電纜
+    const grp = new THREE.Group(); g.add(grp);
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; grp.add(m); return m; };
+    add(new THREE.BoxGeometry(w, w * .9, L - 1.4), steel, 0, 0, 0);
+    add(new THREE.BoxGeometry(w * 1.04, w * .16, L - 1.5), accent, 0, w * .2, 0);
+    for (let k = -2; k <= 2; k++) add(new THREE.BoxGeometry(w * 1.12, w * .96, .1), dark, 0, 0, k * 1.2);
+    [-1, 1].forEach(sg => add(new THREE.CylinderGeometry(w * .68, w * .68, w * 1.25, 20), dark, 0, 0, sg * (L / 2 - .5), 0, 0, Math.PI / 2));
+    add(new THREE.CylinderGeometry(.16, .16, L * .45, 12), dark, w * .15, w * .62, -L * .12, Math.PI / 2);
+    add(new THREE.CylinderGeometry(.08, .08, L * .4, 12), chrome, w * .15, w * .62, L * .17, Math.PI / 2);
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-w * .2, w * .5, -L * .42), V3(-w * .3, w * .85, -L * .15), V3(-w * .3, w * .85, L * .15), V3(-w * .2, w * .5, L * .42)]), 24, .045, 6), rubber, 0, 0, 0);
+    return grp;
+  };
+  const l1 = limb(.6), l2 = limb(.48);
+  const elbow = new THREE.Group(); g.add(elbow);
+  mk(new THREE.CylinderGeometry(.55, .55, 1, 24), dark, elbow).rotation.z = Math.PI / 2;
+  mk(new THREE.CylinderGeometry(.3, .3, 1.25, 16), steel, elbow).rotation.z = Math.PI / 2;
   const claw = new THREE.Group(); g.add(claw);
-  mk(new THREE.BoxGeometry(.6, .3, .6), dark, claw).position.y = .15;
-  const fing = [-1, 1].map(sg => { const m = mk(new THREE.BoxGeometry(.12, .5, .3), steel, claw); m.position.set(sg * .85, -.35, 0); return m; }); let gripNow = .85;
-  mk(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x2288ff, emissiveIntensity: 2 }), claw).position.set(0, .35, .3);
+  mk(new THREE.CylinderGeometry(.2, .2, .5, 16), steel, claw).position.y = .55;               // 腕部
+  mk(new THREE.BoxGeometry(.7, .32, .62), dark, claw).position.y = .12;                       // 手掌殼
+  mk(new THREE.BoxGeometry(.78, .08, .66), accent, claw).position.y = .3;
+  const fing = [-1, 1].map(sg => {                                                              // 夾爪手指：主桿 + 傾斜指尖 + 橡膠指墊
+    const f = new THREE.Group(); claw.add(f); f.position.set(sg * .85, -.35, 0);
+    mk(new THREE.BoxGeometry(.12, .5, .3), steel, f);
+    const tip = mk(new THREE.BoxGeometry(.1, .22, .28), dark, f); tip.position.set(-sg * .05, -.3, 0); tip.rotation.z = sg * .35;
+    mk(new THREE.BoxGeometry(.04, .38, .24), rubber, f).position.x = -sg * .08;
+    return f;
+  }); let gripNow = .85;
+  const led = mk(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x2288ff, emissiveIntensity: 2 }), claw); led.position.set(0, .35, .3);
   const held = mk(stoneGeo, mats[2], claw); held.scale.set(1, SY, 1); held.position.y = -.5; held.visible = false;
   const rest = new THREE.Vector3(3.2, 3, -6.6), pos = rest.clone();   // pos = 夾住棋子的中心點
   let dance = 0, scare = 0;
@@ -543,26 +603,32 @@ const robot = (() => {
   bc.fillStyle = "#fff"; bc.font = "bold 92px sans-serif"; bc.textAlign = "center"; bc.textBaseline = "middle"; bc.fillText("!", 64, 70);
   const bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(bcv), depthTest: false })); bang.visible = false; scene.add(bang);
   function update(time = 0) {
-    gripNow += ((held.visible ? .55 : .85) - gripNow) * .25; fing[0].position.x = -gripNow; fing[1].position.x = gripNow;
+    const st = scare ? time - scare : -1, fright = st > .08 && st < 3.2;           // 受驚時：夾爪猛然張開、指示燈轉紅閃爍
+    led.material.emissive.setHex(fright ? 0xff2020 : 0x2288ff); led.material.emissiveIntensity = fright ? (Math.sin(st * 28) > 0 ? 3 : .4) : 2;
+    gripNow += ((st > .08 && st < 1.5 ? 1.15 : held.visible ? .55 : .85) - gripNow) * .35; fing[0].position.x = -gripNow; fing[1].position.x = gripNow;
     if (dance) {                                              // 贏棋舞蹈：手臂畫8字揮舞、機身隨節拍跳動
       const t = time - dance;
       if (t > 12) { dance = 0; moveTo(rest, .8); }
       else {
         pos.set(3.6 * Math.sin(t * 3.1), 4.6 + 1.2 * Math.sin(t * 6.2), -3 + 2 * Math.cos(t * 3.1));
-        claw.rotation.z = Math.sin(t * 12) * .6;
+        g.position.set(base.x, base.y, base.z); claw.rotation.z = Math.sin(t * 12) * .6;
       }
-    } else if (scare) {                                      // 被拍桌嚇到：手臂縮起、發抖、頭上冒驚嘆號
-      const t = time - scare;
-      if (t > 3.2) { scare = 0; bang.visible = false; pos.copy(rest); claw.rotation.z = 0; }
+    } else if (scare) {                                      // 被拍桌嚇到：反應延遲 → 猛然縮手（過衝）→ 僵住發抖 → 試探著慢慢伸回
+      const t = time - scare, sm = x => x * x * (3 - 2 * x), ob = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
+      if (t > 3.8) { scare = 0; pos.copy(rest); claw.rotation.z = 0; g.position.set(base.x, base.y, base.z); }
       else {
-        const jump = t < .15 ? ease(t / .15) : t < 1.6 ? 1 : 1 - ease((t - 1.6) / 1.6), tr = Math.sin(t * 55) * .14 * (t < 1.6 ? 1 : 1 - (t - 1.6) / 1.6);
-        pos.set(rest.x - 1.6 * jump + tr, rest.y + 2.4 * jump + Math.abs(tr), rest.z - 1.4 * jump);
-        claw.rotation.z = Math.sin(t * 40) * .4 * jump;
-        bang.visible = t < 1.8; bang.position.set(rest.x, rest.y + 2.4, rest.z); bang.scale.setScalar(.9 + Math.min(t * 6, 1) * .5);
+        const jump = t < .08 ? 0 : t < .2 ? ob((t - .08) / .12) : t < 1.7 ? 1 : t < 2.1 ? 1 - .6 * sm((t - 1.7) / .4) : t < 2.6 ? .4 : .4 * (1 - sm(Math.min((t - 2.6) / 1.2, 1)));
+        const A = (t > .2 ? .16 * Math.exp(-(t - .2) * 1.1) : 0) + (t > 2.1 && t < 2.6 ? .04 : 0), n = () => (Math.random() - .5) * .03;
+        const tx = (Math.sin(t * 47) + .6 * Math.sin(t * 31 + 1)) * A + n(), ty = Math.abs(Math.sin(t * 39)) * A * .5, tz = Math.cos(t * 43) * A + n();
+        pos.set(rest.x - 1.6 * jump + tx, rest.y + 2.2 * jump + ty, rest.z - 1.4 * jump + tz);
+        g.position.set(base.x, base.y + .18 * jump, base.z - .5 * jump + tz * .3);                 // 肩膀整個向後縮
+        claw.rotation.z = Math.sin(t * 38) * .35 * jump * (t < 1.7 ? 1 : .3);
       }
-    } else { g.position.y = base.y; claw.rotation.z = 0; }
-    const dx = pos.x - base.x, dz = pos.z - base.z, u = Math.hypot(dx, dz), v = pos.y + .5 - g.position.y;
+    } else { g.position.set(base.x, base.y, base.z); claw.rotation.z = 0; }
+    const dx = pos.x - g.position.x, dz = pos.z - g.position.z, u = Math.hypot(dx, dz), v = pos.y + .5 - g.position.y;
     g.rotation.y = Math.atan2(dx, dz);
+    { const ex = g.position.x - base.x, ez = g.position.z - base.z, cy = Math.cos(g.rotation.y), sy = Math.sin(g.rotation.y);   // 肩膀後縮時底座仍固定在桌上
+      ped.position.set(-(ex * cy - ez * sy), -2.65 - (g.position.y - base.y), -(ex * sy + ez * cy)); }
     const d = Math.min(Math.hypot(u, v), 2 * L - .01), a0 = Math.atan2(v, u), a1 = a0 + Math.acos(d / (2 * L));
     const eu = L * Math.cos(a1), ev = L * Math.sin(a1), tu = d * Math.cos(a0), tv = d * Math.sin(a0);
     elbow.position.set(0, ev, eu); claw.position.set(0, tv, tu);
@@ -818,13 +884,22 @@ function tw(o, to, dur, fn = ease) {                         // 通用補間（�
   }, done: res }));
 }
 const handG = (() => {                                       // 從右側伸出來的手臂（藍袖 + 拳頭）
-  const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xe0a982, roughness: .7 }), sleeve = new THREE.MeshStandardMaterial({ color: 0x35506b, roughness: .9 });
+  const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xe0a982, roughness: .58 }), sleeve = new THREE.MeshStandardMaterial({ color: 0x35506b, roughness: .9 });
   const add = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; g.add(m); };
-  add(new THREE.BoxGeometry(1.05, .8, .95), skin, 0, 0, 0);
-  for (let k = 0; k < 4; k++) { add(new THREE.SphereGeometry(.2, 16, 12), skin, -.5, .1, -.33 + k * .22); add(new THREE.CylinderGeometry(.17, .17, .5, 12), skin, -.52, -.12, -.33 + k * .22); add(new THREE.SphereGeometry(.17, 12, 10), skin, -.52, -.37, -.33 + k * .22); }
-  add(new THREE.BoxGeometry(.55, .2, .3), skin, -.2, .48, .05);
-  add(new THREE.CylinderGeometry(.34, .38, 3, 16), skin, 2, 0, 0, Math.PI / 2);
-  add(new THREE.CylinderGeometry(.52, .6, 6, 16), sleeve, 6, 0, 0, Math.PI / 2);
+  const part = (geo, mat, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o.s) m.scale.set(...o.s); if (o.r) m.rotation.set(...o.r); m.castShadow = true; g.add(m); return m; };
+  const S = r => new THREE.SphereGeometry(r, 20, 14), C = (r1, r2, h) => new THREE.CylinderGeometry(r1, r2, h, 20);
+  part(S(.5), skin, .1, 0, 0, { s: [1.05, .85, 1] });                                         // 手背
+  for (let k = 0; k < 4; k++) {                                                              // 四根彎曲的手指：關節突起 → 近節 → 指節 → 指尖回扣
+    const z = -.34 + k * .225, r = [.15, .16, .155, .13][k];
+    part(S(r + .02), skin, -.42, .2, z); part(C(r, r * .95, .4), skin, -.55, -.02, z); part(S(r * .95), skin, -.5, -.26, z);
+    part(C(r * .9, r * .85, .26), skin, -.36, -.3, z, { r: [0, 0, Math.PI / 2] }); part(S(r * .85), skin, -.24, -.3, z);
+  }
+  part(C(.12, .11, .8), skin, -.5, -.08, .02, { r: [Math.PI / 2, 0, 0] }); part(S(.13), skin, -.5, -.08, .42); part(S(.13), skin, -.5, -.08, -.38);   // 拇指橫扣
+  part(C(.3, .36, 1.6), skin, 1.3, 0, 0, { r: [0, 0, Math.PI / 2] });                          // 前臂
+  part(new THREE.TorusGeometry(.34, .06, 8, 24), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .6 }), .95, 0, 0, { r: [0, Math.PI / 2, 0] });   // 錶帶
+  part(new THREE.BoxGeometry(.14, .3, .3), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .8, roughness: .3 }), .95, .36, 0);                   // 錶面
+  part(C(.5, .56, 2.4), sleeve, 3, 0, 0, { r: [0, 0, Math.PI / 2] }); part(C(.56, .66, 6), sleeve, 7.2, 0, 0, { r: [0, 0, Math.PI / 2] });               // 袖子
+  part(new THREE.TorusGeometry(.54, .07, 8, 24), sleeve, 1.85, 0, 0, { r: [0, Math.PI / 2, 0] });                                                          // 袖口
   g.visible = false; scene.add(g); return g;
 })();
 function relax(pts, minD, cx, cz, hx, hz) {                  // 讓散開的棋子彼此不重疊
@@ -852,7 +927,7 @@ function physImpact(X, Z, now) {
   const P = phys, rnd = k => (Math.random() - .5) * 2 * k, lv = 1 + P.level * .3;
   P.level++; P.last = now; P.state = "sim";
   for (const b of P.bodies) {                                // 離落點越近、被推得越遠、越高
-    const dx = b.x - X, dz = b.z - Z, d = Math.hypot(dx, dz) + .05, mag = 12 * lv / (1 + d * .45) * (.75 + Math.random() * .5);
+    const dx = b.x - X, dz = b.z - Z, d = Math.hypot(dx, dz) + .05, mag = 8.5 * lv / (1 + d * .45) * (.75 + Math.random() * .5);
     b.vx += dx / d * mag; b.vz += dz / d * mag; b.vy += (3 + Math.random() * 3) * lv / (1 + d * .1);
     b.wy += rnd(10); b.wx += rnd(6); b.wz += rnd(6);
   }
@@ -915,14 +990,15 @@ function physStep(h) {
     } else if (!sup && !w.fell) { w.fell = true; w.wx += (Math.random() - .5) * 8; w.wz += (Math.random() - .5) * 8; }
     w.tx += w.wx * h; w.tz += w.wz * h; w.ry += w.wy * h;
     const o = { x: w.home.x + w.ox, z: w.home.z + w.oz, vx: w.vx, vz: w.vz };
-    pushOut(P, o, .95, -.8 + w.oy);
+    pushOut(P, o, 1.1, -.8 + w.oy);
     w.ox = o.x - w.home.x; w.oz = o.z - w.home.z; w.vx = o.vx; w.vz = o.vz;
     if (w.oy < -10) { w.gone = true; w.g.visible = false; }
   }
 }
 function physApply() {
   const P = phys;
-  for (const b of P.bodies) { if (b.gone) continue; b.m.position.set(b.x, b.y + Math.abs(b.tx + b.tz) * .1, b.z); b.m.rotation.set(b.tx, b.ry, b.tz); }
+  for (const b of P.bodies) { if (b.gone) continue; b.m.position.set(b.x, b.y + Math.abs(b.tx + b.tz) * .1, b.z); b.m.rotation.set(b.tx, b.ry, b.tz);
+    const ao = b.m.userData.ao; if (ao) ao.visible = b.y - b.hh <= groundTop(P, b.x, b.z) + .04; }       // 離地時不顯示接觸陰影
   for (const w of P.bowls) { if (w.gone) continue; w.g.position.set(w.home.x + w.ox, w.home.y + w.oy, w.home.z + w.oz); w.g.rotation.set(w.tx, w.ry, w.tz); }
 }
 function physUpdate(dt, now) {
@@ -949,7 +1025,7 @@ function physUpdate(dt, now) {
     for (const w of P.bowls) Object.assign(w, { ox: w.fox * k, oz: w.foz * k, oy: w.foy * k + w.hop * arc, ry: w.fry * k, tx: w.ftx * k, tz: w.ftz * k });
     physApply();
     if (q >= 1) {                                            // 完全歸位，解除鎖定
-      for (const b of P.bodies) { b.m.position.set(b.hx, b.y0, b.hz); b.m.rotation.set(0, 0, 0); b.m.visible = true; }
+      for (const b of P.bodies) { b.m.position.set(b.hx, b.y0, b.hz); b.m.rotation.set(0, 0, 0); b.m.visible = true; if (b.m.userData.ao) b.m.userData.ao.visible = true; }
       for (const w of P.bowls) { w.g.position.copy(w.home); w.g.rotation.set(0, 0, 0); w.g.visible = true; }
       Object.assign(P, { bodies: [], bowls: [], state: "idle", level: 0 });
       slamLock = false; busy = false; marker.visible = G.last >= 0; $("slam").classList.remove("busy");
@@ -963,12 +1039,12 @@ async function slam() {
   const X = 1 + Math.random() * 3.2, Z = -1 + Math.random() * 3.6, my = ++handGen;   // 直接拍在棋盤上
   if (!handG.visible) { handG.position.set(17, 3, Z); handG.rotation.z = -.15; handG.visible = true; }
   await tw(handG, { x: X, y: 5.2, z: Z, r: -.5 }, .22);
-  await tw(handG, { x: X, y: .38, z: Z, r: .3 }, .09, p => p * p * p);
+  await tw(handG, { x: X, y: .46, z: Z, r: .3 }, .09, p => p * p * p);
   Audio_.play("slam");
   const lv = phys.level;
   anims.push({ t: 0, dur: .8, f(p) { shakeAmt = (.4 + lv * .07) * (1 - p) * (1 - p); }, done() { shakeAmt = 0; } });
   burst(X, .1, Z, 40, 3, .9, [0xd8c8a8, 0xffffff], 5, .16);
-  if (robot.g.visible) robot.startle(clock.elapsedTime);
+  if (robot.g.visible) robot.startle(clock.elapsedTime); setTimeout(() => Audio_.play("scare"), 90);
   physImpact(X, Z, clock.elapsedTime);
   hitting = false;
   await sleep(180);
@@ -999,7 +1075,12 @@ function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = i
 addEventListener("resize", resize); resize();
 const clock = new THREE.Clock();
 (function loop() {
-  const dt = clock.getDelta();
+  const dt = Math.min(clock.getDelta(), .05);                // 切換分頁回來時不會一次跳太多
+  fpsAcc += dt;
+  if (++fpsN === 120) {                                      // 偵測到持續卡頓就自動降低解析度
+    if (fpsRound++ && fpsAcc / 120 > .03 && pr > 1) { pr = 1; renderer.setPixelRatio(1); resize(); }
+    fpsAcc = fpsN = 0;
+  }
   for (let k = anims.length - 1; k >= 0; k--) {
     const a = anims[k]; a.t += dt; const p = Math.min(Math.max(a.t, 0) / a.dur, 1); a.f(p);
     if (p >= 1) { a.done && a.done(); anims.splice(k, 1); }
@@ -1008,7 +1089,8 @@ const clock = new THREE.Clock();
   capMat.opacity = .45 + .4 * Math.sin(clock.elapsedTime * 7); robot.update(clock.elapsedTime); dustUpdate(dt); camMove(dt); physUpdate(dt, clock.elapsedTime); hintPulse(); if (!drag && autoRot) cam.th += .0025;
   updateCam(); renderer.render(scene, camera); requestAnimationFrame(loop);
 })();
-scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = m.isMeshPhysicalMaterial ? 1.1 : (m.metalness > .3 ? 1.2 : (m.map ? .3 : .5)); });
+scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = m.isMeshPhysicalMaterial ? .85 : (m.metalness > .3 ? 1.1 : (m.map ? .25 : .4)); });
+topPlane.material.envMapIntensity = .05; boardMesh.material.envMapIntensity = .08;
 setMode(); ui();
 </script>
 </body>
